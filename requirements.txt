@@ -1,0 +1,10 @@
+streamlit
+pandas
+numpy
+plotly
+gspread
+python-pptx
+python-docx
+requests
+openpyxl
+Pillow
