@@ -705,7 +705,8 @@ button[kind="secondary"], div[data-testid="stPopover"] button, div[data-testid="
    ===================================================================== */
 /* ---- Laptop kecil / layar sedang ---- */
 @media (min-width: 769px) and (max-width: 1400px) {
-    [data-testid="stSidebar"] { min-width: 290px !important; max-width: 290px !important; }
+    /* hanya saat sidebar terbuka; kalau dipaksa juga saat tertutup, ruang kosong tersisa di kiri */
+    [data-testid="stSidebar"]:not([data-collapsed="true"]):not([aria-expanded="false"]) { min-width: 290px !important; max-width: 290px !important; }
 }
 @media (max-width: 1400px) {
     .block-container { padding-left: 24px !important; padding-right: 24px !important; }

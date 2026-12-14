@@ -524,6 +524,10 @@ def tampilkan_header(tinggi_kemenkeu=32, tinggi_intress=26, tinggi_djpb=30,
     st.markdown(
         f"""
         <style>
+            /* sembunyikan ikon Share/bintang/GitHub (muncul untuk pemilik app di Streamlit Cloud). Jangan sembunyikan stToolbar: tombol buka sidebar ada di dalamnya */
+            [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] {{
+                display: none !important;
+            }}
             div.block-container {{
                 padding-top: {margin_atas};
                 padding-bottom: {margin_bawah};
@@ -671,7 +675,7 @@ SIDEBAR_CSS = """
   .stApp [data-testid="stSidebar"] button p{font-size:13px !important;}
 }
 @media (min-width:769px) and (max-width:900px){
-  .stApp section[data-testid="stSidebar"]{min-width:272px !important;max-width:272px !important;}
+  .stApp section[data-testid="stSidebar"]:not([data-collapsed="true"]):not([aria-expanded="false"]){min-width:272px !important;max-width:272px !important;}
 }
 </style>
 """
