@@ -36,7 +36,7 @@ st.set_page_config(
     layout="wide",
     page_title="SIPANDA | KPPN Lhokseumawe",
     page_icon="📊",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 BULAN = [
@@ -1026,6 +1026,80 @@ html{scroll-behavior:smooth;}
 .muat-bar::after{content:"";position:absolute;top:0;bottom:0;width:40%;border-radius:999px;background:linear-gradient(90deg,#1687C9,#0B3A5C);animation:muatGeser 1.4s ease-in-out infinite;}
 .muat-teks{font-size:13px;font-weight:600;color:#5B6F82;letter-spacing:.2px;}
 @media (prefers-reduced-motion:reduce){.muat-titik i,.muat-bar::after{animation:none !important;}.muat-bar::after{left:0;width:60%;}}
+/* ===== Penyempurnaan tampilan v2: banner, kartu KPI, panel filter (palet biru tetap) ===== */
+/* 1. Banner: lebih rendah, judul di kiri bawah blok teks kanan dengan garis aksen */
+.stApp .pf-papan{height:264px;}
+.stApp .pf-papan::after{background:
+  linear-gradient(0deg,rgba(5,24,46,.80) 0%,rgba(5,24,46,.30) 46%,rgba(5,24,46,0) 72%),
+  linear-gradient(270deg,rgba(6,28,50,.62) 0%,rgba(11,58,92,.28) 50%,rgba(22,135,201,.05) 100%) !important;}
+.stApp .pf-teks{top:auto !important;bottom:26px;right:40px;transform:none !important;max-width:58%;text-align:right;}
+.stApp .pf-judul{font-size:36px;font-weight:800;letter-spacing:-.8px;line-height:1.1;text-transform:none;}
+.stApp .pf-judul::before{content:"";display:block;width:44px;height:3px;border-radius:3px;margin:0 0 12px auto;
+  background:linear-gradient(90deg,#8CC8F2,#1D9BE0);}
+.stApp .pf-sub{font-size:14px;font-weight:600;margin-top:8px;letter-spacing:.2px;}
+.stApp .pf-tag{font-size:12.5px;margin-top:6px;opacity:.82;max-width:380px;}
+@media(max-width:900px){.stApp .pf-papan{height:210px;}.stApp .pf-judul{font-size:28px;}.stApp .pf-teks{right:22px;bottom:20px;}}
+@media(max-width:560px){.stApp .pf-papan{height:170px;}.stApp .pf-judul{font-size:22px;}.stApp .pf-judul::before{width:34px;height:2px;margin-bottom:8px;}
+  .stApp .pf-sub{font-size:12.5px;margin-top:6px;}.stApp .pf-teks{right:16px;bottom:16px;max-width:84%;}}
+/* 2. Kartu KPI: angka lebih mantap, jarak antarelemen lebih teratur */
+.stApp .sum-card{min-height:174px;padding:20px 22px 18px !important;}
+.stApp .sum-card .sum-top{font-size:11.5px;font-weight:700;letter-spacing:1px;color:#5B6F82;}
+.stApp .sum-val{font-size:25px !important;font-weight:700 !important;line-height:1.15;letter-spacing:-.6px !important;margin:14px 0 8px !important;}
+.stApp .sum-val small{font-size:11.5px;margin-left:8px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;}
+.stApp .sum-sub{font-size:13px;line-height:1.55;color:#5B6F82;min-height:40px;}
+.stApp .sum-card .sum-bar{margin-top:14px;}
+.stApp .sum-card .sum-pct{margin-top:10px;font-size:12px;}
+@media(max-width:768px){.stApp .sum-card{padding:18px 18px 16px !important;}.stApp .sum-val{font-size:23px !important;margin:12px 0 6px !important;}}
+/* 3. Panel filter: satu kesatuan (tahun, periode, bulan menyatu; reset ringan; status LIVE dikelompokkan) */
+@media(min-width:1001px){
+  .stApp .st-key-topbar [data-testid="stHorizontalBlock"]{gap:0 !important;align-items:center;}
+  .stApp .st-key-topbar [data-testid="stColumn"]{padding:0 !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(1) [data-baseweb="select"]>div{border-radius:10px 0 0 10px !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(2) [data-baseweb="select"]>div{border-radius:0 !important;border-left-width:0 !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(3) [data-baseweb="select"]>div{border-radius:0 10px 10px 0 !important;border-left-width:0 !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(4){padding-left:10px !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(4) button[kind="secondary"]{background:transparent !important;border:0 !important;box-shadow:none !important;color:#0B3A5C !important;font-weight:600 !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(4) button[kind="secondary"]:hover{background:#EEF4FA !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(5){align-self:stretch !important;border-left:1px solid #E1E8EF;margin-left:10px;padding-left:14px !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(5) > [data-testid="stVerticalBlock"]{height:100%;justify-content:center;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(5) .tb-live-wrap{min-height:0 !important;transform:translateY(-8px);}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(6){padding-left:8px !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(6) button[kind="secondary"]{border-radius:999px !important;}
+  .stApp .st-key-topbar [data-testid="stColumn"]:nth-child(7){padding-left:14px !important;}
+}
+/* ===== Tema Enterprise v3: navy, biru, emas; animasi halus; susunan HP ===== */
+:root{--navy:#0B3A5C;--navy-d:#082F50;--biru:#1687C9;--emas:#C9971C;--emas-t:#E0A92E;--emas-m:#F2C14E;}
+/* tampilan lebar di layar besar */
+.stApp .block-container{max-width:1440px !important;}
+/* banner: garis aksen emas */
+.stApp .pf-judul::before{background:linear-gradient(90deg,#F2C14E,#C9971C) !important;}
+/* judul bagian: garis navy, biru, emas */
+.stApp .section-title{color:#0F2A43 !important;padding-bottom:10px !important;}
+.stApp .section-title::after{width:56px !important;height:3px !important;bottom:-1px !important;
+  background:linear-gradient(90deg,#0B3A5C 0%,#1687C9 55%,#E0A92E 100%) !important;}
+/* kotak ringkasan biru: tepi atas emas halus */
+.stApp .st-key-hero{border-top:2px solid rgba(224,169,46,.75) !important;}
+/* kartu KPI: palet navy, biru, emas (menggantikan hijau, jingga, ungu) */
+.stApp .sum-card.c1{--acc:#1687C9;--tint:#E8F2FB;}
+.stApp .sum-card.c2{--acc:#0B3A5C;--tint:#E6EDF5;}
+.stApp .sum-card.c3{--acc:#B8860B;--tint:#FBF3DC;}
+.stApp .sum-card.c4{--acc:#3F74B0;--tint:#E9F0F9;}
+/* animasi: masuk sekali, tanpa gerak berulang (kecuali titik LIVE) */
+.stApp .sum-ic{animation:none !important;}
+.stApp .st-key-hero{animation:naikMasuk .5s ease .05s backwards !important;}
+.stApp .hs-bar:not(.kosong)::after{animation:kilau 3.8s ease-in-out 1.2s 1 !important;}
+.stApp .sum-card{animation-duration:.5s !important;}
+/* HP: kartu ringkasan dan hero tersusun vertikal */
+@media(max-width:768px){
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .sum-card) > [data-testid="stColumn"]{
+    flex:0 0 100% !important;width:100% !important;min-width:100% !important;}
+  .stApp .sum-card{min-height:0 !important;}
+  .stApp .sum-sub{min-height:0 !important;}
+}
+@media(max-width:560px){
+  .stApp .hs-top{grid-template-columns:1fr !important;}
+  .stApp .hs-box{padding:12px 14px;}
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1050,6 +1124,7 @@ tampilkan_sidebar("Home")
 _muat = st.empty()
 _muat.markdown(
     '<div class="muat-lapis"><div class="muat-kartu"><div class="muat-merek">SIPANDA</div>'
+    '<div class="muat-teks" style="margin-top:-8px;font-size:12px;">Sistem Informasi Pemantauan Anggaran dan Data</div>'
     '<div class="muat-titik"><i></i><i></i><i></i></div><div class="muat-bar"></div>'
     '<div class="muat-teks">Memuat data kinerja APBN...</div></div></div>',
     unsafe_allow_html=True

@@ -127,10 +127,19 @@ def _ambil_sheets(sheet_name):
         return pd.DataFrame(), None, str(e)[:200]
 
 
+def _tampil_galat(awal, e=None):
+    """Rincian teknis (nama sheet, teks galat) hanya untuk admin; pengunjung melihat satu pesan netral per muatan halaman."""
+    if st.session_state.get("admin_ok"):
+        st.error(f"{awal}: {e}" if e is not None else awal)
+    elif not st.session_state.get("_pesan_data_tampil"):
+        st.session_state["_pesan_data_tampil"] = True
+        st.warning("Sebagian data sedang diperbarui. Silakan coba lagi beberapa saat.")
+
+
 def _get_data_sheets(sheet_name):
     df, _, galat = _ambil_sheets(sheet_name)
     if galat and df.empty and "kosong" not in galat:
-        st.error(f"Gagal memuat sheet '{sheet_name}'. {galat}")
+        _tampil_galat(f"Gagal memuat sheet '{sheet_name}'", galat)
     return df
 
 
@@ -470,7 +479,8 @@ def img_to_base64(img_path):
     path = Path(img_path)
     if not path.is_file():
         # Jika file tidak ditemukan, kembalikan None agar tidak error
-        st.error(f"File logo tidak ditemukan di: {img_path}")
+        if st.session_state.get("admin_ok"):
+            st.error(f"File logo tidak ditemukan di: {img_path}")
         return None
     with open(path, "rb") as f:
         return base64.b64encode(f.read()).decode()
@@ -629,6 +639,8 @@ SIDEBAR_CSS = """
   border-radius:8px !important;min-height:40px;}
 [data-testid="stSidebar"] button p{color:#FFFFFF !important;font-size:14px !important;font-weight:600 !important;}
 [data-testid="stSidebar"] button:hover{background:rgba(255,255,255,.17) !important;}
+.stApp [data-testid="stSidebar"] button[kind="secondary"]{background:rgba(255,255,255,.09) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:none !important;}
+.stApp [data-testid="stSidebar"] button[kind="secondary"]:hover{background:rgba(255,255,255,.17) !important;border-color:rgba(255,255,255,.3) !important;}
 
 [data-testid="stSidebarUserContent"]{padding-bottom:16px !important;}
 [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"]{gap:clamp(.25rem,.7vh,.5rem);}
@@ -642,6 +654,24 @@ SIDEBAR_CSS = """
 @media (max-width:768px){
   [data-testid="stSidebarUserContent"]{margin-top:0 !important;padding-top:8px !important;}
   [data-testid="stSidebar"] a{min-height:46px;}
+}
+/* Ringkas di layar sempit (HP dan tablet kecil); desktop di atas 900 px tidak berubah */
+@media (max-width:900px){
+  .stApp [data-testid="stSidebar"] .sb-merek{padding:2px 2px 6px !important;gap:10px !important;}
+  .stApp [data-testid="stSidebar"] .sb-merek > div:first-child:not(.sb-nama){width:38px !important;height:38px !important;border-radius:10px !important;}
+  .stApp [data-testid="stSidebar"] .sb-merek img{width:28px !important;height:28px !important;}
+  .stApp [data-testid="stSidebar"] .sb-nama{font-size:16px !important;}
+  .stApp [data-testid="stSidebar"] .sb-sub{font-size:11px !important;}
+  .stApp [data-testid="stSidebar"] hr{margin:.5rem 0 !important;}
+  .stApp [data-testid="stSidebar"] p strong{font-size:11px !important;letter-spacing:1px !important;}
+  .stApp [data-testid="stSidebar"] a{padding:6px 10px !important;min-height:38px !important;margin:1px 0 !important;}
+  .stApp [data-testid="stSidebar"] a p,.stApp [data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){font-size:13.5px !important;}
+  .stApp .nav-aktif{min-height:38px !important;padding:6px 10px !important;font-size:13.5px !important;margin:1px 0 8px !important;}
+  .stApp [data-testid="stSidebar"] button{min-height:36px !important;}
+  .stApp [data-testid="stSidebar"] button p{font-size:13px !important;}
+}
+@media (min-width:769px) and (max-width:900px){
+  .stApp section[data-testid="stSidebar"]{min-width:272px !important;max-width:272px !important;}
 }
 </style>
 """
@@ -667,7 +697,7 @@ html{-webkit-text-size-adjust:100%;}
 .stApp :is(button,input,select,[role="tab"],[role="option"],a):focus-visible{outline:2px solid #1D6FB8 !important;outline-offset:2px;}
 
 /* ---------- Kerangka: lebar, jarak, dan sudut sama dengan Home ---------- */
-.stApp .block-container{max-width:1280px !important;padding:1rem 32px 32px !important;}
+.stApp .block-container{max-width:1440px !important;padding:1rem 32px 32px !important;}
 .stApp [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]{gap:16px;}
 .stApp [data-testid="stMainBlockContainer"]{padding-top:0 !important;}
 .ph,.kk,.pc,.rc,.ic,.zc,.sc,.rt-wrap,.tb-wrap,.notis,.cerita,.banner,.st-key-grafik,.st-key-peta,.st-key-filterbar,
@@ -763,6 +793,28 @@ table.rt th,table.tb th,table.rk th{font-size:12px !important;letter-spacing:.6p
 @media (pointer:coarse){
   .stApp button,.stApp [data-baseweb="select"] > div,.stApp input{min-height:44px;}
 }
+
+/* ===== Tema Enterprise v3 (navy, biru, emas): berlaku di semua halaman yang memuat sidebar bersama ===== */
+:root{--navy:#0B3A5C;--navy-d:#082F50;--biru:#1687C9;--emas:#C9971C;--emas-t:#E0A92E;--emas-m:#F2C14E;}
+/* penanda menu aktif: biru dengan aksen emas di tepi kiri */
+.nav-aktif{box-shadow:inset 3px 0 0 #E0A92E !important;}
+.stApp .nav-aktif{box-shadow:inset 3px 0 0 #E0A92E,0 2px 10px rgba(22,135,201,.30) !important;}
+/* judul bagian: aksen garis navy, biru, emas */
+.stApp .sj,.stApp .sec-title{position:relative;color:#0F2A43 !important;border-bottom:1px solid #DDE5EC !important;}
+.stApp .sj::after,.stApp .sec-title::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,#0B3A5C 0%,#1687C9 55%,#E0A92E 100%);}
+/* kartu dan panel: bayangan dan garis tepi seragam */
+.stApp .ph,.stApp .kk,.stApp .pc,.stApp .rc,.stApp .ic,.stApp .zc,.stApp .sc,.stApp .rt-wrap,.stApp .tb-wrap,.stApp .cerita,
+.stApp .st-key-grafik,.stApp .st-key-peta,.stApp .st-key-filterbar,.stApp .st-key-naskah{border-color:#DDE5EC !important;}
+/* gerak halus: kartu masuk sekali, tanpa gerak berulang */
+@keyframes masukHalus{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.stApp .kk,.stApp .pc,.stApp .rc,.stApp .ic,.stApp .zc,.stApp .sc,.stApp .ph{animation:masukHalus .45s ease backwards;}
+@media (prefers-reduced-motion:reduce){.stApp .kk,.stApp .pc,.stApp .rc,.stApp .ic,.stApp .zc,.stApp .sc,.stApp .ph{animation:none !important;}}
+/* HP: kartu angka tersusun vertikal */
+@media (max-width:480px){
+  .kg,.kpi-grid,.pf,.sl{grid-template-columns:1fr !important;gap:10px !important;}
+  .kk-v,.pc-v{font-size:22px !important;}
+}
 </style>
 """
 
@@ -786,10 +838,10 @@ def merek_sidebar_html():
            'align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);">'
            '<img src="data:image/png;base64,%s" alt="SIPANDA" style="width:34px;height:34px;object-fit:contain;display:block;"></div>' % lg
            if lg else "")
-    return ('<div style="padding:8px 2px 10px;display:flex;align-items:center;gap:12px;">' + img +
+    return ('<div class="sb-merek" style="padding:8px 2px 10px;display:flex;align-items:center;gap:12px;">' + img +
             '<div style="min-width:0;">'
-            '<div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.5px;line-height:1.25;">SIPANDA</div>'
-            '<div style="font-size:13px;font-weight:500;color:#A9C4DA;margin-top:4px;letter-spacing:.2px;">Dashboard Kinerja APBN</div>'
+            '<div class="sb-nama" style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.5px;line-height:1.25;">SIPANDA</div>'
+            '<div class="sb-sub" style="font-size:11.5px;font-weight:500;color:#A9C4DA;margin-top:3px;letter-spacing:0;line-height:1.35;">Sistem Informasi Pemantauan<br>Anggaran dan Data</div>'
             '</div></div>')
 
 
@@ -800,7 +852,7 @@ def _label_aman(seri):
 
 def _keluar_sidebar():
     st.session_state["admin_ok"] = False
-    for _k in ("admin_email", "admin_masuk_pada", "admin_terakhir"):
+    for _k in ("admin_email", "admin_nama", "admin_masuk_pada", "admin_terakhir"):
         st.session_state.pop(_k, None)
 
 
@@ -819,6 +871,7 @@ def periksa_sesi_admin():
 def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_peran="Admin Dashboard"):
     """Sidebar seragam. halaman_aktif = 'Home' atau salah satu nama menu di MENU_NAV."""
     periksa_sesi_admin()
+    st.session_state["_pesan_data_tampil"] = False
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     kotak_aktif = '<div class="nav-aktif">%s</div>'
@@ -840,6 +893,8 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
         st.divider()
 
         # Kartu admin (foto opsional: data/admin.png, admin.jpg, admin.webp)
+        if st.session_state.get("admin_ok") and st.session_state.get("admin_nama"):
+            admin_nama = str(st.session_state["admin_nama"])[:40]
         foto = None
         akar = Path(__file__).resolve().parent
         for folder in (akar / "data", akar / "assets", akar):
@@ -942,7 +997,7 @@ def display_pendapatan_infographic():
             </div></div></div>
             """, unsafe_allow_html=True)
     except Exception as e:
-        st.error(f"Gagal memproses visualisasi Pendapatan: {e}")
+        _tampil_galat("Gagal memproses visualisasi Pendapatan", e)
 
 def display_belanja_kl_chart():
     SHEET_NAME = 'REALISASI BELANJA KL'
@@ -1004,7 +1059,7 @@ def display_belanja_kl_chart():
             <div class="bkl-summary-pagu">dari pagu <b>{format_otomatis(total_pagu)}</b></div>
         </div>""", unsafe_allow_html=True)
     except Exception as e:
-        st.error(f"Gagal memproses visualisasi Belanja K/L: {e}")
+        _tampil_galat("Gagal memproses visualisasi Belanja K/L", e)
 
 def display_tkd_chart():
     SHEET_NAME = 'CAPAIAN PENYALURAN TKD'
@@ -1089,7 +1144,7 @@ def display_tkd_chart():
         st.plotly_chart(fig, use_container_width=True)
 
     except Exception as e:
-        st.error(f"Gagal memproses data untuk visualisasi TKD: {e}")
+        _tampil_galat("Gagal memproses data untuk visualisasi TKD", e)
 
 
 def display_transfer_daerah_wilayah_chart():
@@ -1198,7 +1253,7 @@ def display_transfer_daerah_wilayah_chart():
         st.markdown(summary_html, unsafe_allow_html=True)
 
     except Exception as e:
-        st.error(f"Gagal memproses visualisasi TKD per Wilayah: {e}")
+        _tampil_galat("Gagal memproses visualisasi TKD per Wilayah", e)
 
 def display_belanja_negara_chart():
     SHEET_NAME = 'REALISASI BELANJA NEGARA'
@@ -1278,7 +1333,7 @@ def display_belanja_negara_chart():
         st.markdown(f'<div style="background-color: #E8F5E9; border-radius: 10px; padding: 15px; text-align: center; margin-top: -20px; position: relative; z-index: 1; border: 1px solid #A5D6A7;"><p style="font-size: 1.1em; color: #1B5E20;">{summary_text}</p></div>', unsafe_allow_html=True)
 
     except Exception as e:
-        st.error(f"Gagal memproses data untuk visualisasi Belanja Negara: {e}")
+        _tampil_galat("Gagal memproses data untuk visualisasi Belanja Negara", e)
 
 
 def display_umi_kur_chart():
@@ -1410,7 +1465,7 @@ def display_umi_kur_chart():
             """, unsafe_allow_html=True)
 
     except Exception as e:
-        st.error(f"Gagal memproses data untuk visualisasi UMi & KUR: {e}")
+        _tampil_galat("Gagal memproses data untuk visualisasi UMi & KUR", e)
 
 
 def display_digitalisasi_chart():
@@ -1630,7 +1685,7 @@ def display_digitalisasi_chart():
                 card_html += '</div></div>'
                 st.markdown(card_html, unsafe_allow_html=True)
     except Exception as e:
-        st.error(f"GAGAL MEMPROSES DATA DIGITALISASI: {str(e).upper()}")
+        _tampil_galat("GAGAL MEMPROSES DATA DIGITALISASI", e)
 
 def generate_press_release():
     """
@@ -2179,7 +2234,7 @@ def display_kopdes_mbg_chart():
             st.warning("Data untuk KOPDES atau MBG tidak ditemukan/kosong. Visualisasi dilewati.")
             return
     except Exception as e:
-        st.error(f"Gagal memuat data awal untuk KOPDES/MBG: {e}")
+        _tampil_galat("Gagal memuat data awal untuk KOPDES/MBG", e)
         return
 
     # --- Injeksi CSS untuk Styling Final ---
@@ -2451,6 +2506,6 @@ def display_kopdes_mbg_chart():
         """, unsafe_allow_html=True)
 
     except KeyError as e:
-        st.error(f"Terjadi kesalahan: Kolom {e} tidak ditemukan di Google Sheet. Mohon periksa kembali nama kolom pada sheet 'KOPDES' atau 'MBG'.")
+        _tampil_galat("Terjadi kesalahan: kolom tidak ditemukan di Google Sheet. Periksa nama kolom pada sheet 'KOPDES' atau 'MBG'", e)
     except Exception as e:
-        st.error(f"Gagal memproses visualisasi KOPDES & MBG: {e}")
+        _tampil_galat("Gagal memproses visualisasi KOPDES & MBG", e)
