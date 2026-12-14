@@ -1,4 +1,5 @@
 import base64
+import difflib
 import html
 import json
 import re
@@ -1417,6 +1418,10 @@ if not p.empty:
 
             gj = muat_peta(str(FILE_PETA) if FILE_PETA.is_file() else "",
                            FILE_PETA.stat().st_mtime if FILE_PETA.is_file() else 0)
+            # Nama di sheet yang salah ketik sedikit (mis. BIREUN) dicocokkan ke daerah di peta; data sheet tidak diubah.
+            _kunci_gj = [ft["properties"]["_k"] for ft in gj["features"]]
+            p_peta["_k"] = p_peta["_k"].map(
+                lambda k: k if k in _kunci_gj else (difflib.get_close_matches(k, _kunci_gj, n=1, cutoff=0.85) or [k])[0])
             daerah, lo, hi, batas = siapkan_peta(gj, p_peta, kolom_u)
             persen_u = kolom_u == "capaian"
             bagi_u = 1 if persen_u else 1e9                       # Realisasi dan Pagu tampil dalam miliar rupiah

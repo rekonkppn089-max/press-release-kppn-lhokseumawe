@@ -1100,6 +1100,24 @@ html{scroll-behavior:smooth;}
   .stApp .hs-top{grid-template-columns:1fr !important;}
   .stApp .hs-box{padding:12px 14px;}
 }
+/* ===== Animasi pembuka saat halaman dimuat/di-refresh (hanya tampilan) ===== */
+@keyframes splashMasuk{from{opacity:0;transform:translateY(16px) scale(.97);}to{opacity:1;transform:none;}}
+@keyframes splashHilang{to{opacity:0;visibility:hidden;transform:scale(1.02);}}
+.splash-s{position:fixed;inset:0;z-index:2000000;display:flex;align-items:center;justify-content:center;pointer-events:none;
+  background:radial-gradient(760px 320px at 85% 0%,rgba(76,141,255,.32),transparent 62%),radial-gradient(560px 260px at 0% 100%,rgba(22,135,201,.28),transparent 64%),linear-gradient(135deg,#071A3D 0%,#0E2A5A 52%,#0A2B6A 100%);
+  animation:splashHilang .55s ease 1.5s forwards;}
+.splash-k{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 18px;animation:splashMasuk .6s cubic-bezier(.22,.8,.3,1) both;}
+.splash-m{font-size:40px;font-weight:800;letter-spacing:4px;line-height:1.1;color:#FFFFFF;text-align:center;
+  background:linear-gradient(180deg,#FFFFFF 40%,#BFD9F5 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.splash-m::before{content:"";display:block;width:56px;height:3px;border-radius:3px;margin:0 auto 16px;background:linear-gradient(90deg,#F2C14E,#C9971C);}
+.splash-f{font-size:13px;font-weight:500;color:#A9C4DA;letter-spacing:.4px;text-align:center;line-height:1.4;}
+.splash-t{display:flex;gap:10px;height:26px;align-items:flex-end;margin-top:6px;}
+.splash-t i{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#F2C14E,#C9971C);animation:muatLompat 1s ease-in-out infinite;}
+.splash-t i:nth-child(2){animation-delay:.15s;} .splash-t i:nth-child(3){animation-delay:.3s;}
+.splash-b{position:relative;width:200px;max-width:70vw;height:4px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;}
+.splash-b::after{content:"";position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#1687C9,#F2C14E);transform-origin:left center;animation:isiBar 1.5s cubic-bezier(.22,.8,.3,1) both;}
+@media(max-width:560px){.splash-m{font-size:32px;letter-spacing:3px;}.splash-f{font-size:12px;}}
+@media (prefers-reduced-motion:reduce){.splash-s{display:none !important;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1121,6 +1139,16 @@ tampilkan_sidebar("Home")
 # =========================================================
 # 6. AMBIL DATA
 # =========================================================
+# Animasi pembuka: tampil sebentar setiap kali halaman dimuat atau di-refresh (CSS saja; hilang sendiri)
+st.markdown(
+    '<div class="splash-s" aria-hidden="true"><div class="splash-k">'
+    '<div class="splash-m">SIPANDA</div>'
+    '<div class="splash-f">Sistem Informasi Pemantauan Anggaran dan Data</div>'
+    '<div class="splash-t"><i></i><i></i><i></i></div><div class="splash-b"></div>'
+    '</div></div>',
+    unsafe_allow_html=True
+)
+
 _muat = st.empty()
 _muat.markdown(
     '<div class="muat-lapis"><div class="muat-kartu"><div class="muat-merek">SIPANDA</div>'
