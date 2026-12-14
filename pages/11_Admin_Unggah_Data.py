@@ -50,7 +50,7 @@ st.set_page_config(
     page_title="Admin Unggah Data | KPPN Lhokseumawe",
     page_icon=None,
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 st.markdown("""
@@ -127,6 +127,39 @@ button[kind="secondary"],button[kind="primary"]{border-radius:8px !important;fon
 .st-key-kartu_masuk button[kind="secondary"]{width:100%;background:transparent !important;color:#A9C4DE !important;border:1px solid rgba(255,255,255,.2) !important;}
 .st-key-kartu_masuk button[kind="secondary"]:hover{border-color:#5BB0FF !important;color:#fff !important;}
 .lg-kaki{margin-top:12px;text-align:center;font-size:11.5px;line-height:1.6;color:#8FAECB;}
+/* ===== Halaman masuk: tampilan premium navy, biru, emas (hanya aktif saat kartu masuk tampil) ===== */
+.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"],.stApp:has(.st-key-kartu_masuk) section.main{
+  background:radial-gradient(900px 480px at 78% -8%,rgba(22,135,201,.30),transparent 62%),
+             radial-gradient(700px 420px at 8% 108%,rgba(224,169,46,.16),transparent 60%),
+             linear-gradient(165deg,#07233C 0%,#0B3A5C 55%,#0A2E4D 100%) !important;}
+.stApp:has(.st-key-kartu_masuk) header[data-testid="stHeader"]{background:transparent !important;}
+.stApp:has(.st-key-kartu_masuk) header[data-testid="stHeader"] *{color:#C9DAEC !important;}
+.stApp:has(.st-key-kartu_masuk) .block-container{min-height:calc(100vh - 40px);}
+.stApp:has(.st-key-kartu_masuk) .hdr-logo{display:none !important;}
+.lg-merek{max-width:500px;margin:10px auto 0;text-align:center;}
+.lg-merek .lg-lencana{display:inline-block;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#F2C14E;
+  border:1px solid rgba(242,193,78,.45);background:rgba(242,193,78,.08);border-radius:999px;padding:5px 14px;}
+.lg-merek .lg-nama{font-size:34px;font-weight:800;letter-spacing:-.8px;color:#fff;margin-top:14px;line-height:1.1;}
+.lg-merek .lg-nama span{background:linear-gradient(90deg,#F2C14E,#E0A92E);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.lg-merek .lg-ket{font-size:13.5px;color:#A9C4DE;margin-top:8px;}
+.stApp .st-key-kartu_masuk{max-width:500px !important;margin:22px auto 8px !important;padding:30px 30px 22px !important;border-radius:22px !important;
+  background:linear-gradient(165deg,rgba(255,255,255,.10),rgba(255,255,255,.04)) !important;border:1px solid rgba(255,255,255,.16) !important;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 40px 80px -30px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.03) inset !important;}
+.stApp .st-key-kartu_masuk::after{content:"";position:absolute;left:30px;right:30px;top:0;height:3px;border-radius:0 0 4px 4px;
+  background:linear-gradient(90deg,#0B3A5C,#1687C9 55%,#E0A92E);}
+.stApp .st-key-kartu_masuk::before{display:none;}
+.stApp .lg-ikon{background:linear-gradient(145deg,#F2C14E,#C9971C) !important;box-shadow:0 10px 24px -8px rgba(224,169,46,.8) !important;animation:none !important;}
+.stApp .lg-ikon svg{stroke:#0B2540 !important;}
+.stApp .st-key-kartu_masuk [data-testid="stFormSubmitButton"] button{background:linear-gradient(180deg,#1E94DA,#0F6FB0) !important;box-shadow:0 12px 26px -10px rgba(22,135,201,.95) !important;}
+.stApp .st-key-kartu_masuk [data-testid="stFormSubmitButton"] button::after{animation-duration:5s !important;}
+.lg-jaminan{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;max-width:500px;margin:14px auto 0;font-size:12px;color:#8FAECB;}
+.lg-jaminan span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#E0A92E;margin-right:7px;vertical-align:middle;}
+.lg-hak{max-width:500px;margin:22px auto 0;text-align:center;font-size:11.5px;color:#6F8BA8;}
+@media(max-width:560px){
+  .lg-merek{margin-top:12px;} .lg-merek .lg-nama{font-size:28px;}
+  .stApp .st-key-kartu_masuk{padding:24px 20px 18px !important;border-radius:18px !important;}
+}
 @media(prefers-reduced-motion:reduce){.st-key-kartu_masuk,.st-key-kartu_masuk::before,.lg-ikon,.st-key-kartu_masuk [data-testid="stFormSubmitButton"] button::after,.st-key-kartu_masuk [data-testid="stAlert"]{animation:none !important;}}
 </style>
 """, unsafe_allow_html=True)
@@ -1261,6 +1294,10 @@ if not st.session_state.get("admin_ok"):
                         st.error(f"Kode MFA salah atau sudah dipakai. Sisa percobaan: {BATAS_GAGAL - n}.")
         st.stop()
 
+    st.markdown(
+        '<div class="lg-merek"><span class="lg-lencana">Area Terbatas</span>'
+        '<div class="lg-nama">SIPANDA <span>Admin</span></div>'
+        '<div class="lg-ket">Dashboard Kinerja APBN · KPPN Lhokseumawe</div></div>', unsafe_allow_html=True)
     with st.container(key="kartu_masuk"):
         _kepala_kartu("Masuk Admin", "Khusus petugas KPPN Lhokseumawe")
         _pesan_masuk = st.session_state.pop("pesan_masuk", None)
@@ -1318,6 +1355,10 @@ if not st.session_state.get("admin_ok"):
                         st.error(("Email atau kata sandi salah, atau akun ini tidak punya akses admin."
                                   if MODE_SUPABASE else "Kata sandi salah.")
                                  + f" Sisa percobaan: {BATAS_GAGAL - n}.")
+    st.markdown(
+        '<div class="lg-jaminan"><span>Percobaan masuk dibatasi</span><span>Sesi berakhir otomatis</span>'
+        + ('<span>Verifikasi MFA aktif</span>' if _status_totp() == "aktif" else '<span>Khusus petugas berwenang</span>')
+        + '</div><div class="lg-hak">Kementerian Keuangan RI · Direktorat Jenderal Perbendaharaan</div>', unsafe_allow_html=True)
     st.stop()
 
 # Judul halaman hanya tampil setelah admin masuk
