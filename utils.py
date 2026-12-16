@@ -164,8 +164,8 @@ def _sb_konfig():
 
 # Saklar Supabase. False = Supabase TIDAK dipakai sama sekali (tidak ada koneksi ke Supabase),
 # walaupun SUPABASE_URL dan SUPABASE_KEY ada di secrets. Data dibaca dari file unggahan lalu Google Sheets.
-# Ubah ke True bila suatu saat ingin memakai Supabase lagi.
-PAKAI_SUPABASE = False
+# True = Supabase dipakai (diaktifkan atas permintaan). Ubah ke False untuk mematikannya; data kembali dibaca dari file unggahan lalu Google Sheets.
+PAKAI_SUPABASE = True
 
 
 def supabase_aktif():
@@ -224,6 +224,7 @@ def _json_dari_df(df):
     return kolom, baris
 
 
+@st.cache_data(ttl=120, show_spinner=False)
 @st.cache_data(ttl=120, show_spinner=False)
 def _sb_data(sheet_name):
     """Data satu sheet dari Supabase. Mengembalikan (df atau None, waktu_diubah, galat)."""
@@ -423,10 +424,14 @@ def berkas_lokal_ada():
     return [s for s, _ in DAFTAR_DATA if berkas_unggahan(s).is_file()]
 
 
-def pindahkan_lokal_ke_supabase():
-    """Salin semua file unggahan lokal ke Supabase. Mengembalikan jumlah sheet yang dipindahkan."""
+def pindahkan_lokal_ke_supabase(timpa=False):
+    """Salin file unggahan lokal ke Supabase. Sheet yang sudah ada di Supabase dilewati (kecuali timpa=True),
+    supaya data yang lebih baru tidak tertimpa file lama. Mengembalikan jumlah sheet yang dipindahkan."""
     n = 0
+    ada = {r["sheet"] for r in (_sb("GET", TABEL_DATA, params={"select": "sheet"}) or [])}
     for s in berkas_lokal_ada():
+        if s in ada and not timpa:
+            continue
         d = pd.read_csv(berkas_unggahan(s), dtype=str, encoding="utf-8-sig")
         d.columns = [str(c).strip() for c in d.columns]
         d = d.dropna(how="all")

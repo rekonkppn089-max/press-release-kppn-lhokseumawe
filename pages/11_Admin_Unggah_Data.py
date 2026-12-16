@@ -20,6 +20,8 @@ import streamlit as st
 from utils import (
     tampilkan_header, tampilkan_sidebar, get_data,
     berkas_unggahan, DIR_UNGGAHAN, DAFTAR_DATA, sumber_data,
+    simpan_unggahan, kembalikan_unggahan, hapus_unggahan, ada_versi_sebelumnya, waktu_unggahan,
+    status_supabase, berkas_lokal_ada, pindahkan_lokal_ke_supabase,
 )
 
 # Riwayat unggah (ada di utils.py terbaru). Bila utils.py masih lama, halaman tetap jalan tanpa riwayat.
@@ -1541,15 +1543,37 @@ if st.session_state.get("pesan_admin"):
 st.markdown('<div class="sj">Sumber data saat ini</div>', unsafe_allow_html=True)
 baris = ""
 for sheet, label in DAFTAR_DATA:
-    f = berkas_unggahan(sheet)
-    if f.is_file():
-        diubah = datetime.fromtimestamp(f.stat().st_mtime).strftime("%d/%m/%Y %H:%M")
-        status = f'<span class="chip ok">File unggahan</span> <span style="color:#5B6F82;font-size:12px">diubah {diubah}</span>'
+    _sumber = sumber_data(sheet)
+    if _sumber != "Google Sheets":
+        _w = waktu_unggahan(sheet)
+        diubah = _w.strftime("%d/%m/%Y %H:%M") if _w else ""
+        _nama_chip = "Database Supabase" if _sumber == "database Supabase" else "File unggahan"
+        status = f'<span class="chip ok">{_nama_chip}</span> <span style="color:#5B6F82;font-size:12px">diubah {diubah}</span>'
     else:
         status = '<span class="chip nl">Google Sheets</span>'
     baris += f'<tr><td class="nm">{esc(label)}</td><td>{esc(sheet)}</td><td>{status}</td></tr>'
 st.markdown('<div class="rt-wrap"><table class="rt"><thead><tr><th>Data</th><th>Nama sheet</th><th>Sumber yang dipakai</th></tr></thead>'
             f'<tbody>{baris}</tbody></table></div>', unsafe_allow_html=True)
+
+# Status penyimpanan Supabase + pemindahan file unggahan di server ke Supabase
+_sb_ok, _sb_pesan = status_supabase()
+if _sb_ok:
+    st.caption("Penyimpanan Supabase: terhubung. Data yang disimpan dari halaman ini tersimpan di database dan tidak hilang saat aplikasi di-deploy ulang.")
+    _lokal = berkas_lokal_ada()
+    _belum = [x for x in _lokal if sumber_data(x) != "database Supabase"]
+    if _belum:
+        st.info(f"{len(_belum)} data masih berupa file di server dan belum ada di Supabase. Pindahkan supaya tidak hilang saat deploy ulang.")
+        if st.button("Pindahkan file unggahan di server ke Supabase", key="adm_pindah"):
+            try:
+                _n = pindahkan_lokal_ke_supabase()
+                catat_riwayat("Keamanan", "Pindahkan file unggahan ke Supabase", _n, f"{_n} data dipindahkan")
+                st.cache_data.clear()
+                st.session_state["pesan_admin"] = f"{_n} data dipindahkan ke Supabase. Data yang sudah ada di Supabase tidak ditimpa."
+                st.rerun()
+            except Exception as e:
+                st.error(f"Gagal memindahkan: {md(e)}")
+else:
+    st.caption("Penyimpanan Supabase: " + md(_sb_pesan) + ". Data disimpan sebagai file di server (bisa hilang saat deploy ulang).")
 
 # =====================================================
 # 6. UNGGAH (SEMUA JENIS DATA DIKENALI OTOMATIS)
@@ -1704,13 +1728,9 @@ if berkas is not None:
 
                 if paket and st.button(f"Simpan {len(paket)} data dan pakai di dashboard", type="primary", key="adm_simpan"):
                     try:
-                        DIR_UNGGAHAN.mkdir(parents=True, exist_ok=True)
                         ringkas = []
                         for key, hasil, tambah in paket:
-                            brk = berkas_unggahan(key)
-                            if brk.is_file():
-                                shutil.copy2(brk, brk.with_name(brk.stem + "__sebelumnya.csv"))
-                            hasil.to_csv(brk, index=False, encoding="utf-8-sig")
+                            simpan_unggahan(key, hasil)      # Supabase bila aktif, selain itu file lokal
                             catat_riwayat(key, "Tambahkan data" if mode.startswith("Tambahkan") else "Ganti seluruh data",
                                           len(hasil), f"{tambah} baris baru; berkas {_aman_log(berkas.name)}")
                             ringkas.append(f"{sheet_ke_label[key]} ({len(hasil)} baris)")
@@ -1773,11 +1793,7 @@ with st.expander("Isi data UMi & KUR manual (bila file tidak terbaca otomatis)")
                 if _c not in _lt.columns:
                     _lt[_c] = None
             _hasil = pd.concat([_lt[_KOL_UMI], _baru], ignore_index=True)
-            DIR_UNGGAHAN.mkdir(parents=True, exist_ok=True)
-            _brk = berkas_unggahan(_SH_UMI)
-            if _brk.is_file():
-                shutil.copy2(_brk, _brk.with_name(_brk.stem + "__sebelumnya.csv"))
-            _hasil.to_csv(_brk, index=False, encoding="utf-8-sig")
+            simpan_unggahan(_SH_UMI, _hasil)      # Supabase bila aktif, selain itu file lokal
             catat_riwayat(_SH_UMI, "Isi manual", len(_hasil), f"{len(_baru)} baris untuk {_bl_u} {int(_th_u)}")
             st.cache_data.clear()
             st.session_state["pesan_admin"] = f"Tersimpan: UMi & KUR {_bl_u} {int(_th_u)} ({len(_baru)} baris). Dashboard sudah memakai data ini."
@@ -1815,10 +1831,13 @@ if SHEET in CONTOH_KOLOM:
                        help="Berkas kosong berisi judul kolom yang benar untuk jenis data ini.")
 k1, k2 = st.columns(2)
 with k1:
-    if BACKUP.is_file():
+    if ada_versi_sebelumnya(SHEET):
         if st.button("Kembalikan versi sebelumnya", key="adm_kembali"):
-            shutil.copy2(BACKUP, BERKAS)
-            BACKUP.unlink()
+            try:
+                kembalikan_unggahan(SHEET)
+            except Exception as e:
+                st.error(f"Gagal mengembalikan: {md(e)}")
+                st.stop()
             st.cache_data.clear()
             catat_riwayat(SHEET, "Kembalikan versi sebelumnya")
             st.session_state["pesan_admin"] = f"Data {pilih_label} dikembalikan ke versi sebelumnya."
@@ -1826,11 +1845,13 @@ with k1:
     else:
         st.caption("Belum ada versi sebelumnya untuk dikembalikan.")
 with k2:
-    if BERKAS.is_file():
+    if sumber_data(SHEET) != "Google Sheets":
         if st.button("Hapus data unggahan (kembali ke Google Sheets)", key="adm_hapus"):
-            BERKAS.unlink()
-            if BACKUP.is_file():
-                BACKUP.unlink()
+            try:
+                hapus_unggahan(SHEET)
+            except Exception as e:
+                st.error(f"Gagal menghapus: {md(e)}")
+                st.stop()
             st.cache_data.clear()
             catat_riwayat(SHEET, "Hapus unggahan (kembali ke Google Sheets)")
             st.session_state["pesan_admin"] = f"Data {pilih_label} kembali memakai Google Sheets."
@@ -1948,7 +1969,7 @@ st.markdown("""
 <div class="foot-p"><b>Catatan</b><br>
 • Setelah data disimpan dari halaman ini, dashboard memakai file unggahan itu, bukan lagi Google Sheets untuk data yang sama.
 Perubahan di Google Sheets pada data tersebut tidak akan terlihat sampai file unggahan dihapus.<br>
-• Pada Streamlit Cloud, file unggahan bisa hilang saat aplikasi di-deploy ulang. Simpan salinan data di Google Sheets atau unduh CSV-nya.<br>
+• Bila penyimpanan Supabase terhubung (lihat keterangan di bawah tabel sumber data), data unggahan tersimpan di database dan tidak hilang saat deploy ulang. Bila tidak, file bisa hilang: simpan salinan di Google Sheets atau unduh CSV-nya.<br>
 • Data tahun lama tetap bisa dilihat selama kolom Tahun terisi dan filter Tahun memuat tahun tersebut.
 </div>
 """, unsafe_allow_html=True)
