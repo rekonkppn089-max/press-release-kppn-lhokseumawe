@@ -296,7 +296,7 @@ header[data-testid="stHeader"]{background:transparent !important;height:3.5rem !
 .hero-p{margin-top:14px !important;}
 [data-testid="stMainBlockContainer"] .stElementContainer:has(~ .stElementContainer .hdr-logo){display:none !important;}
 /* ukuran kolom dan menu samping disamakan dengan Home */
-@media (min-width:769px) and (max-width:1400px){[data-testid="stSidebar"]{min-width:290px !important;max-width:290px !important;}}
+@media (min-width:769px) and (max-width:1400px){[data-testid="stSidebar"]:not([data-collapsed="true"]):not([aria-expanded="false"]){min-width:290px !important;max-width:290px !important;}}
 .block-container{max-width:1280px !important;padding-left:32px !important;padding-right:32px !important;}
 /* ===== Gaya ala SIPANTAS/SINTESA (hanya tampilan; data tidak berubah) ===== */
 :root{--garis:#DDE5EC;--teks:#0F2A43;--teks2:#5B6F82;--navy:#0B3A5C;--bayang:0 1px 2px rgba(15,42,67,.05),0 6px 16px rgba(15,42,67,.04);}
@@ -807,87 +807,102 @@ with tab_grafik:
 
         kiri, kanan = st.columns([5, 3], gap="medium")
 
+        def gambar_grafik(komponen, tinggi):
+            fig = make_subplots(specs=[[{"secondary_y": True}]])
+            def bungkus(t):
+                kata = str(t).replace("<", "").replace(">", "").split()
+                return "<br>".join(kata) if len(kata) > 1 else t
+            x = komponen["_kat"].tolist()
+            xl = [bungkus(t) for t in x]
+
+            if ada_target:
+                fig.add_trace(go.Bar(
+                    x=xl, y=komponen["_target"], name="Target",
+                    marker_color="#C5D3DF", showlegend=False
+                ), secondary_y=False)
+                fig.add_trace(go.Bar(
+                    x=xl, y=komponen["_nilai"], name="Realisasi",
+                    marker_color=[WARNA[g] for g in komponen["_grup"]],
+                    text=komponen["_nilai"].apply(format_otomatis),
+                    textposition="outside", showlegend=False
+                ), secondary_y=False)
+                garis_y, garis_nama = komponen["_capaian"], "Capaian (%)"
+            else:
+                fig.add_trace(go.Bar(
+                    x=xl, y=komponen["_nilai"], name="Penerimaan",
+                    marker_color=[WARNA[g] for g in komponen["_grup"]],
+                    text=komponen["_nilai"].apply(format_otomatis),
+                    textposition="outside", showlegend=False
+                ), secondary_y=False)
+                garis_y, garis_nama = komponen["_yoy"], "Pertumbuhan YoY (%)"
+
+            fig.add_trace(go.Scatter(
+                x=xl, y=garis_y, name=garis_nama, mode="lines+markers+text",
+                line=dict(color="#082F50", width=3), marker=dict(size=8),
+                showlegend=False,
+                text=[("" if pd.isna(v) else f"{v:.1f}%") for v in garis_y],
+                textposition="top center",
+                textfont=dict(color="#082F50", size=11),
+                cliponaxis=False
+            ), secondary_y=True)
+
+            fig.update_layout(
+                barmode="group", height=tinggi, template="plotly_white",
+                margin=dict(l=10, r=10, t=30, b=10),
+                showlegend=False, autosize=True,
+                uniformtext_minsize=8, uniformtext_mode="hide",
+                font=dict(family="Source Sans Pro, Arial", size=12, color="#334155"),
+                bargap=0.28, bargroupgap=0.06, plot_bgcolor="white"
+            )
+            # Pisahkan jalur: batang di bagian bawah, garis % di bagian atas,
+            # supaya label nilai (mis. 279 M) tidak bertumpuk dengan label persen.
+            nilai_batang = pd.concat([komponen["_nilai"], komponen["_target"]]) if ada_target else komponen["_nilai"]
+            maks_batang = nilai_batang.max()
+            maks_batang = maks_batang if pd.notna(maks_batang) and maks_batang > 0 else 1
+            g = pd.Series(garis_y).dropna()
+            g_min, g_max = (min(0, g.min()), g.max()) if not g.empty else (0, 1)
+            rentang = (g_max - g_min) or 1
+            f0, f1 = 0.66, 0.90                      # pita garis: 66%-90% tinggi grafik
+            R = rentang / (f1 - f0)
+            lo = g_min - f0 * R
+            fig.update_xaxes(tickangle=0, tickfont=dict(size=10), showline=True, linecolor="#CBD5E1")
+            fig.update_yaxes(title_text=None, secondary_y=False, gridcolor="#EDF1F5", zeroline=False,
+                             range=[0, maks_batang * 1.8])
+            fig.update_yaxes(title_text=None, secondary_y=True, showgrid=False, range=[lo, lo + R],
+                             showticklabels=False, zeroline=False)
+
+            if ada_target:
+                teks_legenda = (
+                    '<i style="background:#C5D3DF"></i>Target'
+                    '<i style="background:#1687C9"></i>Realisasi Perpajakan'
+                    '<i style="background:#F59E0B"></i>Realisasi PNBP'
+                    '<i style="background:#082F50"></i>Garis: Capaian (%)'
+                )
+            else:
+                teks_legenda = (
+                    '<i style="background:#1687C9"></i>Perpajakan'
+                    '<i style="background:#F59E0B"></i>PNBP'
+                    '<i style="background:#082F50"></i>Garis: Pertumbuhan YoY (%)'
+                )
+
+            st.markdown(f'<div class="legenda">{teks_legenda}</div>', unsafe_allow_html=True)
+            tampilkan_grafik(fig)
+
+        # Grafik global (Perpajakan dan PNBP) dipisah dari grafik rincian agar tidak tercampur.
+        _GLOBAL = {"penerimaan perpajakan", "penerimaan negara bukan pajak"}
+        _komp_global = komponen[komponen["_kat"].str.lower().isin(_GLOBAL)]
+        _komp_rinci = komponen[~komponen["_kat"].str.lower().isin(_GLOBAL)]
+
         with kiri:
             with st.container(key="grafik"):
-                fig = make_subplots(specs=[[{"secondary_y": True}]])
-                def bungkus(t):
-                    kata = str(t).replace("<", "").replace(">", "").split()
-                    return "<br>".join(kata) if len(kata) > 1 else t
-                x = komponen["_kat"].tolist()
-                xl = [bungkus(t) for t in x]
-
-                if ada_target:
-                    fig.add_trace(go.Bar(
-                        x=xl, y=komponen["_target"], name="Target",
-                        marker_color="#C5D3DF", showlegend=False
-                    ), secondary_y=False)
-                    fig.add_trace(go.Bar(
-                        x=xl, y=komponen["_nilai"], name="Realisasi",
-                        marker_color=[WARNA[g] for g in komponen["_grup"]],
-                        text=komponen["_nilai"].apply(format_otomatis),
-                        textposition="outside", showlegend=False
-                    ), secondary_y=False)
-                    garis_y, garis_nama = komponen["_capaian"], "Capaian (%)"
-                else:
-                    fig.add_trace(go.Bar(
-                        x=xl, y=komponen["_nilai"], name="Penerimaan",
-                        marker_color=[WARNA[g] for g in komponen["_grup"]],
-                        text=komponen["_nilai"].apply(format_otomatis),
-                        textposition="outside", showlegend=False
-                    ), secondary_y=False)
-                    garis_y, garis_nama = komponen["_yoy"], "Pertumbuhan YoY (%)"
-
-                fig.add_trace(go.Scatter(
-                    x=xl, y=garis_y, name=garis_nama, mode="lines+markers+text",
-                    line=dict(color="#082F50", width=3), marker=dict(size=8),
-                    showlegend=False,
-                    text=[("" if pd.isna(v) else f"{v:.1f}%") for v in garis_y],
-                    textposition="top center",
-                    textfont=dict(color="#082F50", size=11),
-                    cliponaxis=False
-                ), secondary_y=True)
-
-                fig.update_layout(
-                    barmode="group", height=500, template="plotly_white",
-                    margin=dict(l=10, r=10, t=30, b=10),
-                    showlegend=False, autosize=True,
-                    uniformtext_minsize=8, uniformtext_mode="hide",
-                    font=dict(family="Source Sans Pro, Arial", size=12, color="#334155"),
-                    bargap=0.28, bargroupgap=0.06, plot_bgcolor="white"
-                )
-                # Pisahkan jalur: batang di bagian bawah, garis % di bagian atas,
-                # supaya label nilai (mis. 279 M) tidak bertumpuk dengan label persen.
-                nilai_batang = pd.concat([komponen["_nilai"], komponen["_target"]]) if ada_target else komponen["_nilai"]
-                maks_batang = nilai_batang.max()
-                maks_batang = maks_batang if pd.notna(maks_batang) and maks_batang > 0 else 1
-                g = pd.Series(garis_y).dropna()
-                g_min, g_max = (min(0, g.min()), g.max()) if not g.empty else (0, 1)
-                rentang = (g_max - g_min) or 1
-                f0, f1 = 0.66, 0.90                      # pita garis: 66%-90% tinggi grafik
-                R = rentang / (f1 - f0)
-                lo = g_min - f0 * R
-                fig.update_xaxes(tickangle=0, tickfont=dict(size=10), showline=True, linecolor="#CBD5E1")
-                fig.update_yaxes(title_text=None, secondary_y=False, gridcolor="#EDF1F5", zeroline=False,
-                                 range=[0, maks_batang * 1.8])
-                fig.update_yaxes(title_text=None, secondary_y=True, showgrid=False, range=[lo, lo + R],
-                                 showticklabels=False, zeroline=False)
-
-                if ada_target:
-                    teks_legenda = (
-                        '<i style="background:#C5D3DF"></i>Target'
-                        '<i style="background:#1687C9"></i>Realisasi Perpajakan'
-                        '<i style="background:#F59E0B"></i>Realisasi PNBP'
-                        '<i style="background:#082F50"></i>Garis: Capaian (%)'
-                    )
-                else:
-                    teks_legenda = (
-                        '<i style="background:#1687C9"></i>Perpajakan'
-                        '<i style="background:#F59E0B"></i>PNBP'
-                        '<i style="background:#082F50"></i>Garis: Pertumbuhan YoY (%)'
-                    )
-
-                st.markdown(f'<div class="legenda">{teks_legenda}</div>', unsafe_allow_html=True)
-                tampilkan_grafik(fig)
+                if not _komp_global.empty:
+                    st.markdown('<div class="sec-help"><b>Penerimaan global</b>: Penerimaan Perpajakan dan PNBP.</div>',
+                                unsafe_allow_html=True)
+                    gambar_grafik(_komp_global, 330)
+                if not _komp_rinci.empty:
+                    st.markdown('<div class="sec-help"><b>Rincian penerimaan</b>: Pajak Dalam Negeri dan Pajak Perdagangan '
+                                'Internasional (Perpajakan); Pendapatan BLU dan PNBP Lainnya (PNBP).</div>', unsafe_allow_html=True)
+                    gambar_grafik(_komp_rinci, 400)
 
         # ---------- Penjelasan singkat (otomatis dari data) ----------
         def nilai_baris(nama, kolom):
@@ -962,23 +977,37 @@ with tab_peringkat:
     if data_ok:
         rk = d[d["_kat"].str.lower() != "penerimaan dalam negeri"].copy()
         ada_cap = bool(rk["_capaian"].notna().any())
-        rk = rk.sort_values("_capaian" if ada_cap else "_nilai", ascending=False, na_position="last")
+        # Urutan hierarkis: induk (angka) diikuti rinciannya (huruf).
+        STRUKTUR = [("penerimaan perpajakan", "1", False), ("pajak dalam negeri", "a", True),
+                    ("pajak perdagangan internasional", "b", True),
+                    ("penerimaan negara bukan pajak", "2", False), ("pendapatan blu", "a", True), ("pnbp lainnya", "b", True)]
+        urut_rk, dipakai = [], set()
+        for nm, no, anak in STRUKTUR:
+            cocok = rk[rk["_kat"].str.lower() == nm]
+            if not cocok.empty:
+                urut_rk.append((no, anak, cocok.iloc[0]))
+                dipakai.add(nm)
+        sisa = rk[~rk["_kat"].str.lower().isin(dipakai)]
+        sisa = sisa.sort_values("_capaian" if ada_cap else "_nilai", ascending=False, na_position="last")
+        for k, (_, r) in enumerate(sisa.iterrows(), start=3):
+            urut_rk.append((str(k), False, r))
         baris = ""
-        for i, (_, r) in enumerate(rk.iterrows(), start=1):
+        for no, anak, r in urut_rk:
             cap = r["_capaian"]
             lebar = 0 if pd.isna(cap) else min(max(cap, 0), 100)
             warna = WARNA[kelompok(r["_kat"])]
             teks_cap = "–" if pd.isna(cap) else persen_id(cap)
             tgt = "–" if pd.isna(r["_target"]) else format_otomatis(r["_target"])
             yoy = "–" if pd.isna(r["_yoy"]) else tanda_id(r["_yoy"])
+            gaya_nama = ' style="padding-left:30px;font-weight:500"' if anak else ""
             baris += (
-                f'<tr><td class="rk-no">{i}</td><td class="rk-nama">{_esc_html(r["_kat"])}</td>'
+                f'<tr><td class="rk-no">{no}.</td><td class="rk-nama"{gaya_nama}>{_esc_html(r["_kat"])}</td>'
                 f'<td class="rk-num">{format_otomatis(r["_nilai"])}</td><td class="rk-num">{tgt}</td>'
                 f'<td class="rk-bar"><div class="rk-track"><div style="width:{lebar:.1f}%;background:{warna}"></div></div>'
                 f'<b>{teks_cap}</b></td><td class="rk-num">{yoy}</td></tr>'
             )
         st.markdown(
-            '<div class="rk-wrap"><table class="rk"><thead><tr><th>#</th><th>Komponen</th>'
+            '<div class="rk-wrap"><table class="rk"><thead><tr><th>No</th><th>Komponen</th>'
             '<th>Realisasi</th><th>Target</th><th>Capaian</th><th>YoY</th></tr></thead>'
             f'<tbody>{baris}</tbody></table></div>', unsafe_allow_html=True
         )

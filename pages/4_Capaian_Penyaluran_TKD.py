@@ -1023,6 +1023,8 @@ def warna_biru(t):
 
 
 WARNA_KOSONG = "#E5E9EE"
+URL_SATELIT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+ATRIBUSI_SATELIT = "Citra: Esri, Maxar, Earthstar Geographics"
 GRADASI_BIRU = [[0, "rgb(222,235,247)"], [1, "rgb(8,48,107)"]]
 
 
@@ -1121,6 +1123,7 @@ def peta_dasar(gj, daerah, lo, hi, batas, fokus, judul, persen, bagi, gaya):
     import math
     berisi = [d for d in daerah if pd.notna(d["v"])]
     kosong = [d for d in daerah if pd.isna(d["v"])]
+    satelit = gaya == "satelit"
     fm = go.Figure()
     if kosong:
         fm.add_trace(go.Choroplethmap(
@@ -1130,13 +1133,13 @@ def peta_dasar(gj, daerah, lo, hi, batas, fokus, judul, persen, bagi, gaya):
     fm.add_trace(go.Choroplethmap(
         geojson=gj, locations=[d["k"] for d in berisi], z=[d["v"] / bagi for d in berisi],
         featureidkey="properties._k", colorscale=GRADASI_BIRU, zmin=lo / bagi, zmax=hi / bagi,
-        marker_opacity=0.78, marker_line_width=1, marker_line_color="#FFFFFF",
+        marker_opacity=0.62 if satelit else 0.78, marker_line_width=1.4 if satelit else 1, marker_line_color="#FFFFFF",
         text=[d["teks"] for d in berisi], hoverinfo="text", colorbar=batang_warna(judul, persen)))
     ber_label = [d for d in daerah if d["pusat"]]
     if ber_label:
         fm.add_trace(go.Scattermap(
             lon=[d["pusat"][0] for d in ber_label], lat=[d["pusat"][1] for d in ber_label], mode="text",
-            text=[d["label"] for d in ber_label], textfont=dict(size=11, color="#0F2A43"),
+            text=[d["label"] for d in ber_label], textfont=dict(size=11, color="#FFFFFF" if satelit else "#0F2A43"),
             hoverinfo="skip", showlegend=False))
     if fokus and batas[0] < 999:
         pusat = {"lon": (batas[0] + batas[2]) / 2, "lat": (batas[1] + batas[3]) / 2}
@@ -1146,7 +1149,9 @@ def peta_dasar(gj, daerah, lo, hi, batas, fokus, judul, persen, bagi, gaya):
     else:
         pusat, zoom = {"lon": 96.9, "lat": 4.3}, 6.6
     fm.update_layout(height=640, margin=dict(l=0, r=0, t=6, b=0), paper_bgcolor="white",
-                     map=dict(style=gaya, center=pusat, zoom=zoom))
+                     map=dict(style="white-bg" if satelit else gaya, center=pusat, zoom=zoom,
+                              layers=([{"below": "traces", "sourcetype": "raster", "source": [URL_SATELIT],
+                                        "sourceattribution": ATRIBUSI_SATELIT}] if satelit else [])))
     return fm
 
 
@@ -1309,26 +1314,26 @@ tot_cap = tot_real / tot_pagu * 100 if tot_pagu > 0 else 0.0
 # =====================================================
 st.markdown(f"""
 <div class="kg">
-  <div class="kk" style="--a:#0B5394">
-    <div class="kk-t">Tingkat realisasi</div>
-    <div class="kk-v">{persen_id(tot_cap)}</div>
-    <div class="kk-bar"><div style="width:{min(max(tot_cap, 0), 100):.2f}%"></div></div>
-    <div class="kk-s">{esc(keterangan) if keterangan else "dari total pagu TKD"}</div>
+  <div class="kk" style="--a:#5B4BB5">
+    <div class="kk-t">Total pagu</div>
+    <div class="kk-v">{esc(format_otomatis(tot_pagu))}</div>
+    <div class="kk-s">{len(p) if not p.empty else len(j_all)} {"pemerintah daerah" if not p.empty else "jenis dana"}</div>
   </div>
   <div class="kk" style="--a:#0F766E">
     <div class="kk-t">TKD disalurkan</div>
     <div class="kk-v">{esc(format_otomatis(tot_real))}</div>
     <div class="kk-s">realisasi penyaluran</div>
   </div>
-  <div class="kk" style="--a:#5B4BB5">
-    <div class="kk-t">Total pagu</div>
-    <div class="kk-v">{esc(format_otomatis(tot_pagu))}</div>
-    <div class="kk-s">{len(p) if not p.empty else len(j_all)} {"pemerintah daerah" if not p.empty else "jenis dana"}</div>
-  </div>
   <div class="kk" style="--a:#B45309">
     <div class="kk-t">Sisa pagu</div>
     <div class="kk-v">{esc(format_otomatis(tot_sisa))}</div>
     <div class="kk-s">{persen_id(100 - tot_cap) if tot_pagu > 0 else "-"} dari pagu</div>
+  </div>
+  <div class="kk" style="--a:#0B5394">
+    <div class="kk-t">Tingkat realisasi</div>
+    <div class="kk-v">{persen_id(tot_cap)}</div>
+    <div class="kk-bar"><div style="width:{min(max(tot_cap, 0), 100):.2f}%"></div></div>
+    <div class="kk-s">{esc(keterangan) if keterangan else "dari total pagu TKD"}</div>
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -1401,11 +1406,11 @@ if not p.empty:
                 kunci_gm = str(st.secrets.get("GOOGLE_MAPS_API_KEY", "")).strip()
             except Exception:
                 kunci_gm = ""
-            opsi_latar = (["Google Maps", "Peta terang (Carto)", "Peta jalan (OpenStreetMap)", "Polos"] if kunci_gm
-                          else ["Peta terang (Carto)", "Peta jalan (OpenStreetMap)", "Polos", "Google Maps"])
+            opsi_latar = (["Google Maps", "Peta terang (Carto)", "Satelit (Esri)", "Peta jalan (OpenStreetMap)", "Polos"] if kunci_gm
+                          else ["Peta terang (Carto)", "Satelit (Esri)", "Peta jalan (OpenStreetMap)", "Polos", "Google Maps"])
             latar = st.radio("Latar peta", opsi_latar, horizontal=True, key="tkd_peta_latar",
                              help="Google Maps penuh butuh kunci API (GOOGLE_MAPS_API_KEY di secrets). "
-                                  "Peta terang dan peta jalan gratis dan butuh internet. Polos tidak butuh internet.")
+                                  "Peta terang, satelit, dan peta jalan gratis dan butuh internet. Polos tidak butuh internet.")
             if latar == "Google Maps" and not kunci_gm:
                 st.markdown(
                     '<div class="notis"><b>Kunci Google Maps belum dipasang.</b> Sementara ditampilkan peta terang. '
@@ -1431,8 +1436,9 @@ if not p.empty:
                 components.html(
                     peta_gmaps(list(zip(daerah, gj["features"])), lo, hi, fokus, ukuran, persen_u, kunci_gm),
                     height=650)
-            elif latar.startswith("Peta"):
-                gaya_dasar = "carto-positron" if "Carto" in latar else "open-street-map"
+            elif latar.startswith("Peta") or latar.startswith("Satelit"):
+                gaya_dasar = ("satelit" if latar.startswith("Satelit")
+                              else "carto-positron" if "Carto" in latar else "open-street-map")
                 tampilkan_grafik(peta_dasar(gj, daerah, lo, hi, batas, fokus, judul_u, persen_u, bagi_u, gaya_dasar))
             else:
                 tampilkan_grafik(peta_polos(daerah, lo, hi, batas, fokus, judul_u, persen_u, bagi_u))
@@ -1441,7 +1447,8 @@ if not p.empty:
             cocok = int(p_peta["_k"].isin(kunci_peta).sum())
             st.caption(f"{cocok} dari {len(p_peta)} daerah pada sheet cocok dengan peta. "
                        "Daerah abu-abu tidak ada pada sheet. Arahkan kursor ke daerah untuk melihat pagu dan realisasi. "
-                       "Batas wilayah: geoBoundaries (CC BY 4.0).")
+                       "Batas wilayah: geoBoundaries (CC BY 4.0)."
+                       + (" " + ATRIBUSI_SATELIT + "." if latar.startswith("Satelit") else ""))
             tidak_cocok = p_peta[~p_peta["_k"].isin(kunci_peta)]["nama"].tolist()
             if tidak_cocok:
                 st.caption("Tidak tampil di peta (bukan kabupaten/kota atau nama tidak dikenali): "

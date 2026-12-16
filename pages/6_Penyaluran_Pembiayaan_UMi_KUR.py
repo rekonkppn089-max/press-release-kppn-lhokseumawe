@@ -379,21 +379,69 @@ def daftar_batang(data, warna):
     return out
 
 
+BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
+         "September", "Oktober", "November", "Desember"]
+
+st.markdown("""
+<style>
+.st-key-filterbar{background:#fff;border:1px solid var(--garis);border-radius:14px;box-shadow:var(--bayang);padding:14px 18px 10px !important;}
+.st-key-filterbar [data-testid="stVerticalBlock"]{gap:6px;}
+.fb-t{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--teks2);}
+.fb-s{font-size:12.5px;color:var(--teks2);margin:2px 0 10px;}
+.st-key-filterbar [data-baseweb="select"]>div{min-height:40px;border-radius:10px;background:#F6F9FC;border:1px solid #E1E8EF;font-size:14px;font-weight:600;color:#0F2A43;}
+.dl{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;}
+.dl.up{background:#E6F5EE;color:#0F5C42;} .dl.dn{background:#FDECEC;color:#8F2323;} .dl.nol{background:#EEF2F6;color:#5B6F82;}
+.kk-d{margin-top:6px;font-size:12px;color:var(--teks2);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+table.rt td.cmp,table.rt th.cmp{color:#5B6F82;background:#FAFBFD;}
+</style>
+""", unsafe_allow_html=True)
+
+
+def nomor_bulan(v):
+    t = str(v).strip().lower()
+    for i, n in enumerate(BULAN, 1):
+        if t == n.lower():
+            return i
+    try:
+        n = int(float(t))
+        return n if 1 <= n <= 12 else 0
+    except (ValueError, TypeError):
+        return 0
+
+
+def label_periode(kunci):
+    th, bl = kunci // 100, kunci % 100
+    if bl and th:
+        return f"{BULAN[bl - 1]} {th}"
+    return str(th) if th else "Data terbaru"
+
+
+def kolom_persis(df, nama):
+    for c in df.columns:
+        if str(c).strip().lower() == nama:
+            return c
+    return None
+
+
+def chip_selisih(now, prev, fmt):
+    """Selisih antara dua nilai; hijau bila naik. fmt mengubah angka selisih menjadi teks."""
+    if prev is None or pd.isna(now) or pd.isna(prev):
+        return ""
+    d = now - prev
+    if abs(d) < 0.5:
+        return '<span class="dl nol">▬ tetap</span>'
+    return f'<span class="dl {"up" if d > 0 else "dn"}">{"▲ +" if d > 0 else "▼ −"}{esc(fmt(abs(d)))}</span>'
+
+
+def per_jenis(sub, jenis):
+    return (sub[sub["jenis"] == jenis].groupby("wilayah", as_index=False)
+            .agg(nilai=("nilai", "sum"), debitur=("debitur", "sum")))
+
+
 # =====================================================
 # 5. HEADER
 # =====================================================
 tampilkan_header()
-
-st.markdown(f"""
-<div class="ph">
-  <div>
-    <div class="ph-k">KPPN LHOKSEUMAWE · DITJEN PERBENDAHARAAN</div>
-    <div class="ph-t">Penyaluran Pembiayaan UMi dan KUR</div>
-    <div class="ph-s">Pembiayaan Ultra Mikro (UMi) dan Kredit Usaha Rakyat (KUR) per kabupaten/kota</div>
-  </div>
-  <div class="ph-chip">Januari – November {REPORT_YEAR}</div>
-</div>
-""", unsafe_allow_html=True)
 
 # =====================================================
 # 6. DATA
@@ -413,15 +461,70 @@ if not (kol and all(kol.values())):
         '<b>Jumlah Debitur</b> tersedia dan file dapat diakses publik.</div>', unsafe_allow_html=True)
     st.stop()
 
-d = pd.DataFrame({
+d_all = pd.DataFrame({
     "jenis": df[kol["jenis"]].astype(str).str.strip().str.upper().replace({"UMI": "UMi"}),
     "wilayah": df[kol["wilayah"]].astype(str).str.strip(),
     "nilai": df[kol["nilai"]].apply(parse_value),
     "debitur": df[kol["debitur"]].apply(parse_value),
 })
-d = d[d["wilayah"] != ""]
-umi = d[d["jenis"] == "UMi"].groupby("wilayah", as_index=False).agg(nilai=("nilai", "sum"), debitur=("debitur", "sum"))
-kur = d[d["jenis"] == "KUR"].groupby("wilayah", as_index=False).agg(nilai=("nilai", "sum"), debitur=("debitur", "sum"))
+# Periode dari kolom Tahun dan Bulan (bila ada). Tanpa kolom itu, semua baris dianggap satu periode.
+_kt, _kb = kolom_persis(df, "tahun"), kolom_persis(df, "bulan")
+_th = pd.to_numeric(df[_kt], errors="coerce").fillna(0).astype(int) if _kt else 0
+_bl = df[_kb].map(nomor_bulan).astype(int) if _kb else 0
+d_all["kunci"] = _th * 100 + _bl
+d_all = d_all[d_all["wilayah"] != ""].copy()
+
+semua_kunci = sorted(set(d_all["kunci"]), reverse=True) or [0]
+
+with st.container(key="filterbar"):
+    st.markdown('<div class="fb-t">Periode data</div>'
+                '<div class="fb-s">Pilih tahun dan bulan yang ditampilkan, lalu bandingkan dengan periode lain.</div>',
+                unsafe_allow_html=True)
+    f0, f1, f2, f3 = st.columns([0.8, 1.1, 1.4, 1.7], gap="medium")
+    _tahun_ada = sorted({k // 100 for k in semua_kunci}, reverse=True)
+    with f0:
+        _th_pilih = st.selectbox("Tahun", _tahun_ada, index=0, key="um_tahun",
+                                 format_func=lambda t: str(t) if t else "Data terbaru")
+    _bulan_ada = sorted({k % 100 for k in semua_kunci if k // 100 == _th_pilih}, reverse=True)
+    with f1:
+        _bl_pilih = st.selectbox("Bulan", _bulan_ada, index=0, key=f"um_bulan_{_th_pilih}",
+                                 format_func=lambda b: BULAN[b - 1] if b else "Semua bulan")
+    kunci_ini = _th_pilih * 100 + _bl_pilih
+    lain = [k for k in semua_kunci if k != kunci_ini]
+    with f2:
+        pilihan_pb = [None] + lain
+        lebih_lama = [k for k in lain if k < kunci_ini]
+        idx_pb = pilihan_pb.index(lebih_lama[0]) if lebih_lama else 0
+        kunci_pb = st.selectbox("Bandingkan dengan", pilihan_pb, index=idx_pb, key=f"um_banding_{kunci_ini}",
+                                format_func=lambda k: "Tanpa pembanding" if k is None else label_periode(k),
+                                disabled=not lain)
+    with f3:
+        st.markdown(
+            f'<div class="fb-s" style="margin:6px 0 0">Menampilkan <b>{label_periode(kunci_ini)}</b>'
+            + (f' dibandingkan dengan <b>{label_periode(kunci_pb)}</b>.' if kunci_pb is not None else '.')
+            + ('' if lain else ' Belum ada periode lain untuk dibandingkan. Unggah data periode lain lewat halaman admin.')
+            + '</div>', unsafe_allow_html=True)
+
+lab_ini = label_periode(kunci_ini)
+lab_pb = label_periode(kunci_pb) if kunci_pb is not None else ""
+_bln_ini = kunci_ini % 100
+_chip_periode = (f"Januari – {BULAN[_bln_ini - 1]} {kunci_ini // 100}" if _bln_ini and kunci_ini // 100
+                 else f"Januari – November {REPORT_YEAR}")
+
+st.markdown(f"""
+<div class="ph">
+  <div>
+    <div class="ph-k">KPPN LHOKSEUMAWE · DITJEN PERBENDAHARAAN</div>
+    <div class="ph-t">Penyaluran Pembiayaan UMi dan KUR</div>
+    <div class="ph-s">Pembiayaan Ultra Mikro (UMi) dan Kredit Usaha Rakyat (KUR) per kabupaten/kota</div>
+  </div>
+  <div class="ph-chip">{esc(_chip_periode)}</div>
+</div>
+""", unsafe_allow_html=True)
+
+d = d_all[d_all["kunci"] == kunci_ini]
+umi = per_jenis(d, "UMi")
+kur = per_jenis(d, "KUR")
 
 if umi.empty and kur.empty:
     st.markdown('<div class="notis">Tidak ada baris berjenis UMi atau KUR pada kolom Jenis Pembiayaan.</div>',
@@ -430,6 +533,19 @@ if umi.empty and kur.empty:
 
 tot_umi, deb_umi = umi["nilai"].sum(), umi["debitur"].sum()
 tot_kur, deb_kur = kur["nilai"].sum(), kur["debitur"].sum()
+
+# periode pembanding (bila dipilih)
+ada_pb = kunci_pb is not None
+if ada_pb:
+    dp = d_all[d_all["kunci"] == kunci_pb]
+    p_umi, p_kur = per_jenis(dp, "UMi"), per_jenis(dp, "KUR")
+    ptot_umi, pdeb_umi = p_umi["nilai"].sum(), p_umi["debitur"].sum()
+    ptot_kur, pdeb_kur = p_kur["nilai"].sum(), p_kur["debitur"].sum()
+    pb_nilai = {("UMi", r["wilayah"]): r["nilai"] for _, r in p_umi.iterrows()}
+    pb_nilai.update({("KUR", r["wilayah"]): r["nilai"] for _, r in p_kur.iterrows()})
+else:
+    ptot_umi = pdeb_umi = ptot_kur = pdeb_kur = None
+    pb_nilai = {}
 
 # gabungan per wilayah
 gab = pd.merge(umi.rename(columns={"nilai": "umi", "debitur": "umi_d"}),
@@ -442,27 +558,32 @@ gab = gab.sort_values("total", ascending=False).reset_index(drop=True)
 # =====================================================
 # 7. RINGKASAN ANGKA
 # =====================================================
+def kd(now, prev, fmt):
+    chip = chip_selisih(now, prev, fmt) if ada_pb else ""
+    return f'<div class="kk-d">{chip} <span>vs {esc(lab_pb)}</span></div>' if chip else ""
+
+
 st.markdown(f"""
 <div class="kg">
   <div class="kk" style="--a:{WARNA_UMI}">
     <div class="kk-t">Penyaluran UMi</div>
     <div class="kk-v">{esc(format_otomatis(tot_umi))}</div>
-    <div class="kk-s">{len(umi)} kabupaten/kota</div>
+    <div class="kk-s">{len(umi)} kabupaten/kota</div>{kd(tot_umi, ptot_umi, format_otomatis)}
   </div>
   <div class="kk" style="--a:{WARNA_UMI}">
     <div class="kk-t">Debitur UMi</div>
     <div class="kk-v">{angka_id(deb_umi)}</div>
-    <div class="kk-s">rata-rata {esc(format_otomatis(tot_umi / deb_umi)) if deb_umi else "-"} per debitur</div>
+    <div class="kk-s">rata-rata {esc(format_otomatis(tot_umi / deb_umi)) if deb_umi else "-"} per debitur</div>{kd(deb_umi, pdeb_umi, angka_id)}
   </div>
   <div class="kk" style="--a:{WARNA_KUR}">
     <div class="kk-t">Penyaluran KUR</div>
     <div class="kk-v">{esc(format_otomatis(tot_kur))}</div>
-    <div class="kk-s">{len(kur)} kabupaten/kota</div>
+    <div class="kk-s">{len(kur)} kabupaten/kota</div>{kd(tot_kur, ptot_kur, format_otomatis)}
   </div>
   <div class="kk" style="--a:{WARNA_KUR}">
     <div class="kk-t">Debitur KUR</div>
     <div class="kk-v">{angka_id(deb_kur)}</div>
-    <div class="kk-s">rata-rata {esc(format_otomatis(tot_kur / deb_kur)) if deb_kur else "-"} per debitur</div>
+    <div class="kk-s">rata-rata {esc(format_otomatis(tot_kur / deb_kur)) if deb_kur else "-"} per debitur</div>{kd(deb_kur, pdeb_kur, angka_id)}
   </div>
 </div>
 """, unsafe_allow_html=True)
@@ -502,6 +623,15 @@ if len(gab) >= 2:
                 f"<b>{esc(t['wilayah'])}</b> ({esc(format_otomatis(t['total']))}); terendah "
                 f"<b>{esc(gab.iloc[-1]['wilayah'])}</b> ({esc(format_otomatis(gab.iloc[-1]['total']))}).")
 
+if ada_pb:
+    _du, _dk = tot_umi - ptot_umi, tot_kur - ptot_kur
+    poin.append(f"Dibandingkan {esc(lab_pb)}, penyaluran UMi "
+                + ("naik" if _du > 0 else ("turun" if _du < 0 else "tetap"))
+                + (f" <b>{esc(format_otomatis(abs(_du)))}</b>" if _du else "")
+                + " dan KUR "
+                + ("naik" if _dk > 0 else ("turun" if _dk < 0 else "tetap"))
+                + (f" <b>{esc(format_otomatis(abs(_dk)))}</b>" if _dk else "") + ".")
+
 st.markdown('<div class="cerita"><h4>Ringkasan</h4><ul>' + "".join(f"<li>{x}</li>" for x in poin) + '</ul></div>',
             unsafe_allow_html=True)
 
@@ -510,21 +640,32 @@ st.markdown('<div class="cerita"><h4>Ringkasan</h4><ul>' + "".join(f"<li>{x}</li
 # =====================================================
 st.markdown('<div class="sj">Tabel gabungan per wilayah</div>', unsafe_allow_html=True)
 
+def sel_wilayah(jenis, wilayah, now):
+    """Sel selisih terhadap periode pembanding untuk satu wilayah (kosong bila tidak ada pembanding)."""
+    if not ada_pb:
+        return ""
+    return f'<td class="n cmp">{chip_selisih(now, pb_nilai.get((jenis, wilayah), 0.0), format_otomatis) or "-"}</td>'
+
+
 baris = ""
 for _, r in gab.iterrows():
     baris += (f'<tr><td class="nm">{esc(r["wilayah"])}</td>'
-              f'<td class="n u">{esc(format_otomatis(r["umi"]))}</td><td class="n">{angka_id(r["umi_d"])}</td>'
-              f'<td class="n u">{esc(format_otomatis(r["kur"]))}</td><td class="n">{angka_id(r["kur_d"])}</td>'
+              f'<td class="n u">{esc(format_otomatis(r["umi"]))}</td>{sel_wilayah("UMi", r["wilayah"], r["umi"])}<td class="n">{angka_id(r["umi_d"])}</td>'
+              f'<td class="n u">{esc(format_otomatis(r["kur"]))}</td>{sel_wilayah("KUR", r["wilayah"], r["kur"])}<td class="n">{angka_id(r["kur_d"])}</td>'
               f'<td class="n u">{esc(format_otomatis(r["total"]))}</td><td class="n">{angka_id(r["total_d"])}</td></tr>')
+_sel_tot_u = f'<td class="n cmp">{chip_selisih(tot_umi, ptot_umi, format_otomatis) or "-"}</td>' if ada_pb else ""
+_sel_tot_k = f'<td class="n cmp">{chip_selisih(tot_kur, ptot_kur, format_otomatis) or "-"}</td>' if ada_pb else ""
 baris += (f'<tr class="tot"><td class="nm">Total</td>'
-          f'<td class="n u">{esc(format_otomatis(tot_umi))}</td><td class="n">{angka_id(deb_umi)}</td>'
-          f'<td class="n u">{esc(format_otomatis(tot_kur))}</td><td class="n">{angka_id(deb_kur)}</td>'
+          f'<td class="n u">{esc(format_otomatis(tot_umi))}</td>{_sel_tot_u}<td class="n">{angka_id(deb_umi)}</td>'
+          f'<td class="n u">{esc(format_otomatis(tot_kur))}</td>{_sel_tot_k}<td class="n">{angka_id(deb_kur)}</td>'
           f'<td class="n u">{esc(format_otomatis(tot_umi + tot_kur))}</td><td class="n">{angka_id(deb_umi + deb_kur)}</td></tr>')
 
+_th_u = f'<th class="n cmp">Selisih UMi vs {esc(lab_pb)}</th>' if ada_pb else ""
+_th_k = f'<th class="n cmp">Selisih KUR vs {esc(lab_pb)}</th>' if ada_pb else ""
 st.markdown(
     '<div class="rt-wrap"><table class="rt"><thead><tr><th>Kabupaten/Kota</th>'
-    '<th class="n u">UMi (Rp)</th><th class="n">Debitur UMi</th>'
-    '<th class="n u">KUR (Rp)</th><th class="n">Debitur KUR</th>'
+    f'<th class="n u">UMi (Rp)</th>{_th_u}<th class="n">Debitur UMi</th>'
+    f'<th class="n u">KUR (Rp)</th>{_th_k}<th class="n">Debitur KUR</th>'
     '<th class="n u">Total (Rp)</th><th class="n">Total debitur</th></tr></thead>'
     f'<tbody>{baris}</tbody></table></div>', unsafe_allow_html=True)
 
@@ -535,10 +676,17 @@ st.markdown('<div style="height:4px"></div>', unsafe_allow_html=True)
 if st.button("Kembali ke Menu Utama", type="secondary"):
     st.switch_page("Home.py")
 
-st.markdown("""
+if kunci_ini % 100 and kunci_ini // 100:
+    _ket_periode = f"posisi akhir {esc(lab_ini)}"
+    _ket_sumber = f"SIKP UMi dan KUR, {esc(lab_ini)}"
+else:
+    _ket_periode = "per tanggal 30 November 2026"
+    _ket_sumber = "SIKP UMi dan KUR 30 November 2026"
+st.markdown(f"""
 <div class="foot-p"><b>Catatan</b><br>
-• <b>Sumber:</b> SIKP UMi dan KUR 30 November 2026<br>
-• Data yang disajikan adalah per tanggal 30 November 2026<br>
+• <b>Sumber:</b> {_ket_sumber}<br>
+• Data yang disajikan adalah {_ket_periode}<br>
+• Angka bersifat kumulatif dari awal tahun. Selisih adalah angka periode yang ditampilkan dikurangi periode pembanding<br>
 • UMi: Ultra Mikro · KUR: Kredit Usaha Rakyat
 </div>
 """, unsafe_allow_html=True)

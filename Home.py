@@ -1386,7 +1386,7 @@ _muat.empty()   # data sudah terbaca: animasi memuat dihilangkan
 # Sheet REALISASI BELANJA NEGARA berisi baris Kategori:
 # "Belanja Negara" (total), "Belanja K/L", dan "Transfer ke Daerah".
 SCOPE_LABEL = {
-    "semua": "Semua APBN",
+    "semua": "Belanja Negara",
     "kl": "Belanja K/L",
     "tkd": "Transfer ke Daerah",
 }
@@ -1396,6 +1396,19 @@ KATEGORI_SCOPE = {
     "kl": "Belanja K/L",
     "tkd": "Transfer ke Daerah",
 }
+
+
+# Urutan baku kategori belanja di seluruh tampilan: Belanja Negara, Belanja K/L, lalu Transfer ke Daerah.
+URUT_BELANJA = ["belanja negara", "belanja k/l", "transfer ke daerah"]
+
+
+def urutkan_belanja(df, kolom):
+    """Letakkan baris Belanja Negara, Belanja K/L, Transfer ke Daerah di urutan itu; baris lain tetap pada urutan semula sesudahnya."""
+    if kolom is None or kolom not in df.columns or df.empty:
+        return df
+    rank = df[kolom].astype(str).str.strip().str.lower().map(
+        lambda x: URUT_BELANJA.index(x) if x in URUT_BELANJA else len(URUT_BELANJA))
+    return df.assign(_rank_urut=rank).sort_values("_rank_urut", kind="stable").drop(columns="_rank_urut").reset_index(drop=True)
 
 
 def persen_id(value):
@@ -1501,11 +1514,8 @@ with st.container(key="hero"):
         0 if pd.isna(capaian) else min(max(float(capaian), 0), 100)
     )
 
+    # Rincian "K/L ... · TKD ..." dihapus dari kartu ringkasan (catatan reviewer).
     baris_rincian = ""
-    if pd.notna(pagu_kl) or pd.notna(pagu_tkd):
-        baris_rincian = (
-            f'<i>K/L {format_rupiah(pagu_kl)} · TKD {format_rupiah(pagu_tkd)}</i>'
-        )
 
     foot_blokir = ""
     if pd.notna(total_blokir):
@@ -1796,6 +1806,7 @@ with grafik_col:
                     as_index=False
                 )[["_target", "_realisasi"]].sum()
 
+                grafik = urutkan_belanja(grafik, kolom_kategori)
                 maks_nilai = float(grafik[["_target", "_realisasi"]].max().max())
                 satuan, bagi = ("T", 1e12) if maks_nilai >= 1e12 else (("M", 1e9) if maks_nilai >= 1e9 else ("Jt", 1e6))
                 fmt_g = lambda v: f"{v / bagi:,.1f}".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -1815,8 +1826,8 @@ with grafik_col:
                 fig = go.Figure()
                 fig.add_trace(go.Bar(
                     x=grafik["_label"], y=grafik["_target"] / bagi, name="Pagu",
-                    marker_color="#9DB7CC", text=grafik["_target"].map(fmt_g),
-                    textposition="outside", textfont=dict(size=11, color="#5B6F82"), cliponaxis=False,
+                    marker_color="#38BDF8", text=grafik["_target"].map(fmt_g),
+                    textposition="outside", textfont=dict(size=11, color="#0369A1"), cliponaxis=False,
                     hovertemplate="%{x}<br>Pagu: %{text} " + satuan + "<extra></extra>"
                 ))
                 fig.add_trace(go.Bar(
@@ -1920,6 +1931,7 @@ with tabel_col:
                 ascending=False,
                 na_position="last"
             ).reset_index(drop=True)
+            tabel = urutkan_belanja(tabel, kolom_kategori)
 
             # Judul + unduh di baris pertama, pencarian di bawahnya
             judul_kiri, judul_kanan = st.columns([2.2, 1.2], gap="small")

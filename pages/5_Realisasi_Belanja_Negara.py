@@ -429,7 +429,8 @@ def bungkus(t, maks=14):
 # =====================================================
 BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
          "September", "Oktober", "November", "Desember"]
-WARNA_DONAT = ["#1E5FAE", "#2F8FD8", "#0F766E", "#5B4BB5", "#7FB6E6", "#9AA9BA"]
+WARNA_DONAT = ["#0B3A5C", "#F59E0B", "#2F8FD8", "#0F766E", "#5B4BB5", "#9AA9BA"]   # donat Porsi Pagu: navy, emas, ...
+WARNA_DONAT_REAL = ["#0F766E", "#38BDF8", "#5B4BB5", "#B45309", "#2F8FD8", "#9AA9BA"]   # donat Porsi Realisasi: tosca, biru muda, ...
 
 st.markdown("""
 <style>
@@ -522,7 +523,8 @@ def chip_pp(now, prev):
     return f'<span class="dl {"up" if d > 0 else "dn"}">{"▲ +" if d > 0 else "▼ −"}{desimal_id(d)} poin</span>'
 
 
-def donat(bagian, tengah_besar, tengah_kecil, maks=6):
+def donat(bagian, tengah_besar, tengah_kecil, maks=6, palet=None):
+    palet = palet or WARNA_DONAT
     bagian = [(n, float(v)) for n, v in bagian if pd.notna(v) and v > 0]
     if not bagian:
         return '<div class="sh" style="padding:24px 0;text-align:center">Belum ada data.</div>'
@@ -535,25 +537,30 @@ def donat(bagian, tengah_besar, tengah_kecil, maks=6):
     busur, awal = "", 0.0
     for i, (n, v) in enumerate(bagian):
         panjang = v / total * keliling
-        busur += (f'<circle cx="110" cy="110" r="{r}" fill="none" stroke="{WARNA_DONAT[i % len(WARNA_DONAT)]}" '
+        busur += (f'<circle cx="110" cy="110" r="{r}" fill="none" stroke="{palet[i % len(palet)]}" '
                   f'stroke-width="{tebal}" stroke-dasharray="{max(panjang - 1.5, 0):.2f} {keliling:.2f}" '
                   f'stroke-dashoffset="{-awal:.2f}" transform="rotate(-90 110 110)"><title>{esc(n)}: {persen_id(v / total * 100)}</title></circle>')
         awal += panjang
     svg = (f'<svg class="dn-svg" viewBox="0 0 220 220">{busur}'
            f'<text x="110" y="108" text-anchor="middle" font-size="20" font-weight="800" fill="#0F2A43">{esc(tengah_besar)}</text>'
            f'<text x="110" y="128" text-anchor="middle" font-size="11" fill="#5B6F82">{esc(tengah_kecil)}</text></svg>')
-    leg = "".join(f'<span><i style="background:{WARNA_DONAT[i % len(WARNA_DONAT)]}"></i>{esc(n)}: {persen_id(v / total * 100)}</span>'
+    leg = "".join(f'<span><i style="background:{palet[i % len(palet)]}"></i>{esc(n)}: {persen_id(v / total * 100)}</span>'
                   for i, (n, v) in enumerate(bagian))
     return svg + f'<div class="dn-leg">{leg}</div>'
 
 
 def siapkan(sub):
-    """Hitung sisa dan capaian; baris total 'Belanja Negara' di urutan pertama, sisanya menurut pagu terbesar."""
+    """Hitung sisa dan capaian; baris total 'Belanja Negara' pertama, lalu Belanja K/L dan Transfer ke Daerah."""
     sub = sub.copy()
     sub["sisa"] = sub["pagu"] - sub["real"]
     sub["capaian"] = np.where(sub["pagu"] > 0, sub["real"] / sub["pagu"] * 100, np.nan)
     tot = sub["nama"].str.lower() == "belanja negara"
-    return pd.concat([sub[tot], sub[~tot].sort_values("pagu", ascending=False)]).reset_index(drop=True)
+    # urutan baku: Belanja Negara, Belanja K/L, Transfer ke Daerah; kategori lain menurut pagu terbesar
+    urut = ["belanja k/l", "transfer ke daerah"]
+    sisa_ = sub[~tot].copy()
+    sisa_["_u"] = sisa_["nama"].str.strip().str.lower().map(lambda x: urut.index(x) if x in urut else len(urut))
+    sisa_ = sisa_.sort_values(["_u", "pagu"], ascending=[True, False]).drop(columns="_u")
+    return pd.concat([sub[tot], sisa_]).reset_index(drop=True)
 
 
 def ringkas_total(sub):
@@ -756,7 +763,7 @@ dn1 = ('<div class="dn-card"><div class="dn-h"><div><b>Porsi Pagu (per kategori)
 dn2 = ('<div class="dn-card"><div class="dn-h"><div><b>Porsi Realisasi (per kategori)</b>'
        f'<span class="s">Total realisasi: {esc(format_otomatis(t_real))}</span></div>'
        f'<span class="dn-badge">{len(isi)} kategori</span></div>'
-       + donat(list(zip(isi["nama"], isi["real"])), persen_id(t_cap), "dari pagu") + '</div>') if not isi.empty else ""
+       + donat(list(zip(isi["nama"], isi["real"])), persen_id(t_cap), "dari pagu", palet=WARNA_DONAT_REAL) + '</div>') if not isi.empty else ""
 st.markdown(f'<div class="dn-wrap">{dn1}{dn2}</div>', unsafe_allow_html=True)
 
 # =====================================================
@@ -769,7 +776,7 @@ with st.container(key="grafik"):
         '<div class="pt">Pagu, realisasi, dan sisa per kategori belanja</div>'
         '<div class="pst">Garis menunjukkan persentase realisasi terhadap pagu.'
         + (f' Titik abu-abu = capaian {esc(lab_pb)}.' if ada_pb else '') + '</div>'
-        '<div class="legenda"><i style="background:#B9CCDC"></i>Pagu'
+        '<div class="legenda"><i style="background:#38BDF8"></i>Pagu'
         '<i style="background:#0B3A5C"></i>Realisasi<i style="background:#F59E0B"></i>Sisa'
         '<i style="background:#0F766E"></i>Garis: capaian (%)</div>',
         unsafe_allow_html=True)
@@ -783,7 +790,7 @@ with st.container(key="grafik"):
     xl = [bungkus(n) for n in d["nama"]]
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
-    for nama_seri, kolom, warna in (("Pagu", "pagu", "#B9CCDC"), ("Realisasi", "real", "#0B3A5C"),
+    for nama_seri, kolom, warna in (("Pagu", "pagu", "#38BDF8"), ("Realisasi", "real", "#0B3A5C"),
                                     ("Sisa", "sisa", "#F59E0B")):
         fig.add_trace(go.Bar(
             x=xl, y=d[kolom] / bagi, name=nama_seri, marker_color=warna,

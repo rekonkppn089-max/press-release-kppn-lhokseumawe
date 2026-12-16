@@ -505,6 +505,9 @@ def _logo_rapi_b64(img_path):
             kotak = selisih.getbbox()
         if kotak:
             im = im.crop(kotak)
+        # Logo hanya tampil setinggi 24-46 px; ukuran asli (ribuan piksel) membuat halaman berat setiap dimuat.
+        # Dikecilkan ke maks. 480x120 px (tetap tajam di layar retina) dan tidak pernah diperbesar.
+        im.thumbnail((480, 120), Image.LANCZOS)
         buf = io.BytesIO()
         im.save(buf, format="PNG", optimize=True)
         return base64.b64encode(buf.getvalue()).decode()
@@ -527,6 +530,11 @@ def tampilkan_header(tinggi_kemenkeu=32, tinggi_intress=26, tinggi_djpb=30,
             /* sembunyikan ikon Share/bintang/GitHub (muncul untuk pemilik app di Streamlit Cloud). Jangan sembunyikan stToolbar: tombol buka sidebar ada di dalamnya */
             [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] {{
                 display: none !important;
+            }}
+            /* sidebar tertutup: lepaskan lebar paksaan (aturan lebar tiap halaman) agar konten melebar penuh */
+            [data-testid="stSidebar"][data-collapsed="true"], [data-testid="stSidebar"][aria-expanded="false"] {{
+                min-width: 1px !important;
+                max-width: 1px !important;
             }}
             div.block-container {{
                 padding-top: {margin_atas};
@@ -2123,7 +2131,7 @@ def generate_press_release():
             for _, row in mbg_df.sort_values(by='PEMDA').iterrows():
                 press_sections.append(
                     f"- **{row['PEMDA']}**: {int(row['penerima']):,} penerima "
-                    f"(**{row['persentase']:.2f}%** dari target)"
+                    f"(**{row['persentase']:.2f}%** dari total penerima MBG se-Provinsi Aceh)"
                 )
 
             # --- Analisis Kinerja ---
@@ -2485,6 +2493,7 @@ def display_kopdes_mbg_chart():
 
         # Bagian Detail MBG
         st.markdown('<div class="data-section-v5"><div class="data-title-v5">PENERIMA MAKANAN BERGIZI GRATIS (MBG)</div>', unsafe_allow_html=True)
+        st.caption("Persentase = porsi penerima MBG daerah terhadap total penerima MBG se-Provinsi Aceh.")
         
         for _, row in mbg_df.sort_values(by='PEMDA').iterrows():
             num_class = num_classes.get(row['PEMDA'], '')

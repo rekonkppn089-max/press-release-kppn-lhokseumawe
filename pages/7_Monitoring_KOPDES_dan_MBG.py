@@ -525,9 +525,35 @@ semua_kunci = sorted(set(kop_all["kunci"]) | set(mbg_all["kunci"]), reverse=True
 if not semua_kunci:
     semua_kunci = [0]
 
-# --- Tanpa filter: selalu menampilkan periode terbaru di data, tanpa pembanding ---
-kunci_ini = semua_kunci[0]
-kunci_pb = None
+# --- Pilihan tahun, bulan, dan pembanding ---
+with st.container(key="filterbar"):
+    st.markdown('<div class="fb-t">Periode data</div>'
+                '<div class="fb-s">Pilih tahun dan bulan yang ditampilkan, lalu bandingkan dengan periode lain.</div>',
+                unsafe_allow_html=True)
+    f0, f1, f2, f3 = st.columns([0.8, 1.1, 1.4, 1.7], gap="medium")
+    _tahun_ada = sorted({k // 100 for k in semua_kunci}, reverse=True)
+    with f0:
+        _th_pilih = st.selectbox("Tahun", _tahun_ada, index=0, key="kd_tahun",
+                                 format_func=lambda t: str(t) if t else "Data terbaru")
+    _bulan_ada = sorted({k % 100 for k in semua_kunci if k // 100 == _th_pilih}, reverse=True)
+    with f1:
+        _bl_pilih = st.selectbox("Bulan", _bulan_ada, index=0, key=f"kd_bulan_{_th_pilih}",
+                                 format_func=lambda b: BULAN[b - 1] if b else "Semua bulan")
+    kunci_ini = _th_pilih * 100 + _bl_pilih
+    _lain = [k for k in semua_kunci if k != kunci_ini]
+    with f2:
+        _pilihan_pb = [None] + _lain
+        _lebih_lama = [k for k in _lain if k < kunci_ini]
+        _idx_pb = _pilihan_pb.index(_lebih_lama[0]) if _lebih_lama else 0
+        kunci_pb = st.selectbox("Bandingkan dengan", _pilihan_pb, index=_idx_pb, key=f"kd_banding_{kunci_ini}",
+                                format_func=lambda k: "Tanpa pembanding" if k is None else label_periode(k),
+                                disabled=not _lain)
+    with f3:
+        st.markdown(
+            f'<div class="fb-s" style="margin:6px 0 0">Menampilkan <b>{label_periode(kunci_ini)}</b>'
+            + (f' dibandingkan dengan <b>{label_periode(kunci_pb)}</b>.' if kunci_pb is not None else '.')
+            + ('' if _lain else ' Belum ada periode lain untuk dibandingkan. Unggah data periode lain lewat halaman admin.')
+            + '</div>', unsafe_allow_html=True)
 
 lab_ini = label_periode(kunci_ini)
 lab_pb = label_periode(kunci_pb) if kunci_pb is not None else ""
