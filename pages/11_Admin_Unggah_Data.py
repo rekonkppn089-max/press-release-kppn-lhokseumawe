@@ -1003,11 +1003,44 @@ def _umi_kur_longgar(m, nama_sheet=""):
     return []
 
 
+def _umi_kur_berjenis(m, nama_sheet=""):
+    """Satu tabel dengan kolom 'Jenis Pembiayaan' (UMI/KUR) di tiap baris, plus daerah, nilai, dan debitur."""
+    hasil = []
+    for i in range(len(m)):
+        baris = m.iloc[i].tolist()
+        kec = [_kecil(x) for x in baris]
+        cj = [k for k, t in enumerate(kec) if t and ("jenis" in t or t in ("skema", "program"))]
+        if not cj:
+            continue
+        sisa = [k for k in range(len(kec)) if k != cj[0]]
+        kd = _kolom_daerah(kec)
+        if kd is None:
+            continue
+        kn = next((k for k in sisa if k != kd and kec[k] and not any(w in kec[k] for w in ("debitur", "jml", "jumlah debitur"))
+                   and any(w in kec[k] for w in ("nilai", "penyaluran", "pembiayaan", "plafon", "realisasi", "jumlah"))), None)
+        kb = next((k for k in sisa if k != kd and kec[k] and "debitur" in kec[k]), None)
+        if kn is None or kb is None:
+            continue
+        for r in range(i + 1, len(m)):
+            b = m.iloc[r].tolist()
+            if b[kd] is None and b[cj[0]] is None:
+                break
+            if b[kd] is None or _kecil(b[kd]) in ("total", "jumlah", "grand total"):
+                continue
+            jenis = _jenis_dari_teks(b[cj[0]])
+            if jenis is None:
+                continue
+            hasil.append((jenis, [jenis, _wilayah_rapi(b[kd]), _bulat_id(b[kn]), _bulat_id(b[kb])]))
+        if hasil:
+            return hasil
+    return hasil
+
+
 def _konv_umi_kur(m, nama_sheet=""):
     """Gabungkan hasil tiga pembaca. Untuk tiap jenis (UMi, KUR) dipakai pembaca pertama yang menemukannya, jadi
     UMi dan KUR boleh berada di satu sheet, di sheet terpisah, atau salah satunya berupa tabel ringkas dan lainnya rinci."""
     per_jenis = {}
-    for fn in (_umi_kur_ringkasan, _umi_kur_mentah, _umi_kur_longgar):
+    for fn in (_umi_kur_berjenis, _umi_kur_ringkasan, _umi_kur_mentah, _umi_kur_longgar):
         try:
             h = fn(m, nama_sheet)
         except Exception:
