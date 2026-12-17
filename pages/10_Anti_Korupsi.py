@@ -16,6 +16,11 @@ except ImportError:                      # utils.py versi lama: sesi admin tidak
 import zipfile
 from io import BytesIO
 
+try:
+    from utils import sumber_data, simpan_unggahan, hapus_unggahan
+except ImportError:                      # utils.py versi lama: unggah Excel tidak tersedia
+    sumber_data = simpan_unggahan = hapus_unggahan = None
+
 # =====================================================
 # 1. KONFIGURASI HALAMAN
 # =====================================================
@@ -52,6 +57,7 @@ EKS_DOK = EKS_GAMBAR + (".pdf", ".docx")
 FILE_VIDEO = cari_video()
 FILE_LOKAL = Path(__file__).resolve().parent.parent / "data" / "ANTI_KORUPSI.csv"
 FILE_PPT = Path(__file__).resolve().parent.parent / "data" / "ANTI_KORUPSI.pptx"
+DIR_SLIDE = _ROOT / "data" / "anti_korupsi_slide"      # slide berupa gambar JPG
 
 # Saluran pengaduan (sesuai kode sebelumnya)
 SALURAN = [
@@ -168,6 +174,7 @@ button[kind="secondary"],button[kind="primary"]{border-radius:8px !important;fon
 .sd-j{font-size:24px;font-weight:700;letter-spacing:-.3px;color:var(--navy);padding-bottom:10px;margin-bottom:14px;border-bottom:2px solid #E6ECF2;}
 .sd-p{font-size:15px;line-height:1.65;margin:0 0 10px;color:#334155;} .sd-p.b{font-weight:700;color:var(--teks);}
 .sd ul.sd-l{margin:0 0 12px 20px;padding:0;} .sd ul.sd-l li{font-size:15px;line-height:1.6;margin-bottom:6px;color:#334155;}
+.sd-pn{max-height:560px !important;}
 .sd-i{display:block;max-width:100%;max-height:360px;object-fit:contain;margin:6px auto 14px;border-radius:6px;}
 .sd .rt-wrap{margin:6px 0 14px;}
 .sd-cap{font-size:11.5px;color:var(--teks2);margin:-6px 0 12px;}
@@ -423,7 +430,7 @@ AUTO_DETIK = 8              # lama tiap slide tampil sebelum berpindah otomatis 
 _TIPE_GAMBAR_OK = ("image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp")
 _MAGIC = {
     ".png": (b"\x89PNG\r\n\x1a\n",), ".jpg": (b"\xff\xd8\xff",), ".jpeg": (b"\xff\xd8\xff",),
-    ".gif": (b"GIF87a", b"GIF89a"), ".pdf": (b"%PDF",), ".docx": (b"PK\x03\x04",), ".pptx": (b"PK\x03\x04",),
+    ".gif": (b"GIF87a", b"GIF89a"), ".pdf": (b"%PDF",), ".docx": (b"PK\x03\x04",), ".pptx": (b"PK\x03\x04",), ".xlsx": (b"PK\x03\x04",),
 }
 
 
@@ -459,7 +466,7 @@ def cek_berkas(nama, isi, batas_mb):
         return False, "jenis berkas tidak diizinkan"
     if not ok:
         return False, "isi berkas tidak sesuai ekstensinya"
-    if eks in (".docx", ".pptx") and not zip_wajar(isi):
+    if eks in (".docx", ".pptx", ".xlsx") and not zip_wajar(isi):
         return False, "struktur arsip tidak wajar"
     return True, ""
 
@@ -593,6 +600,45 @@ def _semua_bentuk(bentuk):
             yield s
 
 
+def _urut_alami(nama):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", nama)]
+
+
+def daftar_slide_gambar():
+    if not DIR_SLIDE.is_dir():
+        return []
+    return sorted([f for f in DIR_SLIDE.iterdir() if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg")],
+                  key=lambda f: _urut_alami(f.name))
+
+
+def presentasi_aktif():
+    """'ppt' atau 'gambar' (yang paling baru diunggah bila keduanya ada), None bila belum ada."""
+    gambar = daftar_slide_gambar()
+    ada_ppt = FILE_PPT.is_file()
+    if ada_ppt and gambar:
+        return "ppt" if FILE_PPT.stat().st_mtime >= max(f.stat().st_mtime for f in gambar) else "gambar"
+    return "ppt" if ada_ppt else ("gambar" if gambar else None)
+
+
+@st.cache_data(show_spinner="Membaca gambar slide...")
+def baca_slide_gambar(kunci):
+    """Tiap gambar JPG jadi satu slide. `kunci` = tuple (nama, waktu ubah) supaya cache ikut berubah bila gambar diganti."""
+    import base64 as _b
+    hasil = []
+    for n, (nama, _) in enumerate(kunci, 1):
+        f = DIR_SLIDE / nama
+        try:
+            isi = f.read_bytes()
+        except OSError:
+            continue
+        if not (isi.startswith(b"\xff\xd8\xff") and len(isi) < 8_000_000):
+            continue
+        hasil.append({"no": n, "judul": "", "nama": Path(nama).stem.split("_", 1)[-1],
+                      "blok": [("gambar", "data:image/jpeg;base64," + _b.b64encode(isi).decode())],
+                      "catatan": "", "penuh": True})
+    return hasil
+
+
 @st.cache_data(show_spinner="Membaca presentasi...")
 def baca_ppt(path_str, mtime):
     """Baca isi file PowerPoint: judul, teks, tabel, gambar, dan data grafik tiap slide."""
@@ -665,6 +711,7 @@ def html_tabel(baris):
 
 
 def html_slide(s):
+    kelas_img = "sd-i sd-pn" if s.get("penuh") else "sd-i"
     out = [f'<div class="sd-j">{esc(s["judul"])}</div>'] if s["judul"] else []
     for jenis, isi in s["blok"]:
         if jenis == "teks":
@@ -675,7 +722,7 @@ def html_slide(s):
                 out.append(f'<p class="sd-p{" b" if isi[0][2] else ""}">{esc(isi[0][1])}</p>')
         elif jenis == "gambar":
             if str(isi).startswith("data:image/") and re.fullmatch(r"data:image/[a-z]+;base64,[A-Za-z0-9+/=]+", str(isi)):
-                out.append(f'<img class="sd-i" src="{esc(isi)}" alt="">')
+                out.append(f'<img class="{kelas_img}" src="{esc(isi)}" alt="">')
         elif jenis == "tabel":
             out.append(html_tabel(isi))
         elif jenis == "grafik":
@@ -729,13 +776,16 @@ def contoh_pptx():
 
 
 def tampil_presentasi():
-    if not _paket_pptx():
+    if presentasi_aktif() == "gambar":
+        slides = baca_slide_gambar(tuple((f.name, f.stat().st_mtime) for f in daftar_slide_gambar()))
+    elif not _paket_pptx():
         if ADMIN:
             st.markdown('<div class="notis">Paket <b>python-pptx</b> belum terpasang, jadi presentasi belum bisa dibaca. '
                         'Tambahkan baris <b>python-pptx</b> ke requirements.txt, lalu restart Streamlit.</div>', unsafe_allow_html=True)
         return []
     try:
-        slides = baca_ppt(str(FILE_PPT), FILE_PPT.stat().st_mtime)
+        if presentasi_aktif() != "gambar":
+            slides = baca_ppt(str(FILE_PPT), FILE_PPT.stat().st_mtime)
     except Exception as e:
         if ADMIN:
             st.error(f"Presentasi tidak bisa dibaca: {e}")
@@ -792,7 +842,7 @@ def tampil_presentasi():
         if ADMIN:     # daftar slide dan catatan pembicara hanya untuk admin
             with st.expander("Daftar slide dan catatan"):
                 st.selectbox("Loncat ke slide", list(range(n)), key="ak_loncat", on_change=dari_pilihan,
-                             format_func=lambda i: f"{i + 1}. {slides[i]['judul'] or '(tanpa judul)'}")
+                             format_func=lambda i: f"{i + 1}. {slides[i]['judul'] or slides[i].get('nama') or '(tanpa judul)'}")
                 if s["catatan"]:
                     st.markdown('<div class="cerita"><h4>Catatan pembicara</h4>' + esc(s["catatan"]).replace("\n", "<br>") + "</div>",
                                 unsafe_allow_html=True)
@@ -838,7 +888,7 @@ _HTML_BANNER = """
 # 5B. PRESENTASI (dibaca dari file PowerPoint yang diunggah)
 # =====================================================
 SLIDES = []
-if FILE_PPT.is_file():
+if presentasi_aktif():
     st.markdown('<div class="sj">Presentasi</div>', unsafe_allow_html=True)
     SLIDES = tampil_presentasi()
 
@@ -865,10 +915,70 @@ def baca_tabel(sumber, nama):
     return d
 
 
+KOLOM_INDIKATOR = ["Kategori", "Indikator", "Nilai", "Skala Maks", "Target", "Satuan", "Keterangan", "Tahun"]
+
+
+def tabel_indikator_dari_excel(isi, nama):
+    """Baca Excel atau CSV unggahan admin. Judul kolom dicari otomatis (boleh tidak di baris pertama dan di sheet mana saja).
+    Mengembalikan (DataFrame berkolom KOLOM_INDIKATOR, nama sheet) atau (None, alasan)."""
+    mentah = {}
+    if str(nama).lower().endswith(".csv"):
+        try:
+            mentah["CSV"] = pd.read_csv(BytesIO(isi), header=None, dtype=str, encoding="utf-8-sig", sep=None, engine="python")
+        except Exception:
+            mentah["CSV"] = pd.read_csv(BytesIO(isi), header=None, dtype=str, encoding="latin-1", sep=None, engine="python")
+    else:
+        xl = pd.ExcelFile(BytesIO(isi))
+        for sh in xl.sheet_names[:30]:
+            try:
+                mentah[sh] = pd.read_excel(xl, sheet_name=sh, header=None, dtype=str, nrows=5001)
+            except Exception:
+                continue
+    for sh, m in mentah.items():
+        m = m.dropna(how="all").reset_index(drop=True)
+        for i in range(min(len(m), 40)):
+            kec = [str(x).strip().lower() if pd.notna(x) else "" for x in m.iloc[i].tolist()]
+            if "kategori" in kec and "indikator" in kec:
+                d = m.iloc[i + 1:].copy()
+                d.columns = [str(x).strip() if pd.notna(x) else f"kolom{j}" for j, x in enumerate(m.iloc[i].tolist())]
+                d = d.dropna(how="all")
+                hasil = pd.DataFrame(index=d.index)
+                for k in KOLOM_INDIKATOR:
+                    c = cari_kolom(d, [k] + (["Skala"] if k == "Skala Maks" else []))
+                    hasil[k] = d[c].map(lambda v: re.sub(r"\s+", " ", str(v)).strip() if pd.notna(v) else "") if c else ""
+                hasil["Tahun"] = hasil["Tahun"].map(lambda v: re.sub(r"\.0+$", "", v))
+                hasil = hasil[hasil["Indikator"] != ""].reset_index(drop=True)
+                # buang sisa kode HTML pada teks
+                hasil = hasil.apply(lambda col: col.map(lambda v: re.sub(r"<[^>]*>", "", v)))
+                if not hasil.empty:
+                    return hasil, sh
+    return None, "tidak ditemukan baris judul dengan kolom Kategori dan Indikator"
+
+
+def contoh_excel():
+    """Berkas Excel contoh untuk diisi admin."""
+    contoh = pd.DataFrame([
+        ["Indeks Integritas", "Indeks Integritas Layanan", "", "4", "", "", "", ""],
+        ["Survei Kepuasan", "Indeks Kepuasan Masyarakat", "", "100", "", "%", "", ""],
+        ["Survei Anti Korupsi", "Survei Penilaian Integritas (SPI)", "", "100", "", "", "", ""],
+        ["Zona Integritas", "WBK", "", "", "", "", "", ""],
+        ["Zona Integritas", "WBBM", "", "", "", "", "", ""],
+    ], columns=KOLOM_INDIKATOR)
+    buf = BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as w:
+        contoh.to_excel(w, sheet_name="ANTI KORUPSI", index=False)
+    return buf.getvalue()
+
+
 # Prioritas: file yang diunggah lewat halaman ini, lalu Google Sheets.
 df = pd.DataFrame()
 SUMBER_DATA = ""
-if SLIDES:
+if sumber_data is not None and sumber_data(SHEET_INTEGRITAS) != "Google Sheets":
+    # Data yang diunggah admin dari Excel (tersimpan di Supabase atau file server) dipakai lebih dulu.
+    _d_unggah = get_data(SHEET_INTEGRITAS)
+    if valid(_d_unggah):
+        df, SUMBER_DATA = _d_unggah, "Excel unggahan admin"
+if not valid(df) and SLIDES:
     df = tabel_indikator_dari_ppt(SLIDES)
     SUMBER_DATA = "presentasi PPT" if not df.empty else ""
 if not valid(df) and FILE_LOKAL.is_file():
@@ -899,7 +1009,7 @@ if valid(df):
     data = data[data["indikator"] != ""].copy()
     data["grup"] = data["kategori"].apply(kelompok)
 
-if ADMIN and data.empty and not FILE_PPT.is_file():
+if ADMIN and data.empty and not presentasi_aktif():
     st.markdown(
         f'<div class="notis">Data integritas belum tersedia. Unggah file PowerPoint di bagian admin bawah halaman, atau buat sheet <b>{esc(SHEET_INTEGRITAS)}</b> '
         '(atau file <b>data/ANTI_KORUPSI.csv</b>) dengan kolom <b>Kategori, Indikator, Nilai, Skala Maks, Target, '
@@ -910,7 +1020,7 @@ def ambil(grup):
     return data[data["grup"] == grup] if not data.empty else pd.DataFrame()
 
 
-_TANPA_INDIKATOR = FILE_PPT.is_file() and data.empty
+_TANPA_INDIKATOR = bool(presentasi_aktif()) and data.empty
 if not _TANPA_INDIKATOR:
     # =====================================================
     # 7. INDEKS INTEGRITAS LAYANAN DAN HASIL SURVEI
@@ -994,7 +1104,7 @@ def tampil_dokumen(f):
 
 _dok = daftar_dokumen()
 # Halaman kosong sampai admin mengunggah sesuatu (PPT, data indikator, dokumen, atau video)
-HAS_ISI = bool(FILE_PPT.is_file() or not data.empty or _dok or FILE_VIDEO is not None)
+HAS_ISI = bool(presentasi_aktif() or not data.empty or _dok or FILE_VIDEO is not None)
 if HAS_ISI:
     _slot_banner.markdown(_HTML_BANNER, unsafe_allow_html=True)
 if _dok:
@@ -1053,7 +1163,62 @@ if st.session_state.get("admin_ok"):
             return ""
 
 
-    with st.expander("Unggah presentasi PPT atau video (untuk admin)"):
+    with st.expander("Unggah data indikator dari Excel (untuk admin)"):
+        if simpan_unggahan is None:
+            st.error("utils.py di server masih versi lama, jadi unggah Excel belum tersedia. Perbarui utils.py lalu coba lagi.")
+        else:
+            st.caption(f"Data indikator yang sedang tampil berasal dari: {SUMBER_DATA or 'belum ada'}. "
+                       "Isi file Excel (.xlsx) atau CSV dengan kolom Kategori, Indikator, Nilai, Skala Maks, Target, Satuan, Keterangan, Tahun. "
+                       "Judul kolom dicari otomatis di sheet dan baris mana pun. Hanya Kategori dan Indikator yang wajib.")
+            st.download_button("Unduh contoh Excel", contoh_excel(), file_name="ANTI_KORUPSI_contoh.xlsx",
+                               mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="ak_xl_tpl")
+            _mode_x = st.radio("Cara menyimpan", ["Ganti seluruh data", "Tambahkan ke data yang ada"], horizontal=True, key="ak_xl_mode",
+                               help="Tambahkan: baris baru ditaruh di bawah data lama (baris yang sama persis tidak dobel). "
+                                    "Cocok untuk data tahun baru, asalkan kolom Tahun terisi.")
+            _xf = st.file_uploader("File Excel atau CSV data indikator", type=["xlsx", "csv"], key="ak_xl_up")
+            if _xf is not None:
+                _isi_x = _xf.getvalue()
+                if _xf.name.lower().endswith(".xlsx"):
+                    _ok_x, _why_x = cek_berkas(_xf.name, _isi_x, 10)
+                else:
+                    _ok_x, _why_x = (len(_isi_x) <= 10 * 1024 * 1024), "lebih dari 10 MB"
+                if not _ok_x:
+                    st.error(f"File ditolak: {_why_x}.")
+                else:
+                    try:
+                        _dx, _sh_x = tabel_indikator_dari_excel(_isi_x, _xf.name)
+                    except Exception:
+                        _dx, _sh_x = None, "file tidak bisa dibaca sebagai Excel atau CSV"
+                    if _dx is None:
+                        st.error(f"Data tidak terbaca: {_sh_x}. Pakai contoh Excel di atas sebagai acuan judul kolom.")
+                    else:
+                        st.caption(f"{len(_dx)} baris indikator terbaca dari sheet {_sh_x}.")
+                        st.dataframe(_dx.head(30), use_container_width=True, hide_index=True)
+                        if st.button("Simpan dan pakai di halaman ini", type="primary", key="ak_xl_simpan"):
+                            try:
+                                _hasil_x = _dx
+                                if _mode_x.startswith("Tambahkan"):
+                                    _lama_x = get_data(SHEET_INTEGRITAS)
+                                    if valid(_lama_x):
+                                        _lama_t = pd.DataFrame({k: (_lama_x[cari_kolom(_lama_x, [k])].map(
+                                            lambda v: "" if pd.isna(v) else re.sub(r"\.0+$", "", str(v)).strip())
+                                            if cari_kolom(_lama_x, [k]) else "") for k in KOLOM_INDIKATOR})
+                                        _hasil_x = pd.concat([_lama_t, _dx], ignore_index=True).drop_duplicates().reset_index(drop=True)
+                                simpan_unggahan(SHEET_INTEGRITAS, _hasil_x)
+                                st.cache_data.clear()
+                                st.rerun()
+                            except Exception as e:
+                                st.error(f"Gagal menyimpan: {e}")
+            if sumber_data(SHEET_INTEGRITAS) != "Google Sheets" and st.button(
+                    "Hapus data Excel unggahan (kembali ke Google Sheets atau presentasi)", key="ak_xl_hapus"):
+                try:
+                    hapus_unggahan(SHEET_INTEGRITAS)
+                    st.cache_data.clear()
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Gagal menghapus: {e}")
+
+    with st.expander("Unggah presentasi (PPT atau JPG) atau video (untuk admin)"):
         _sandi = ""   # sudah masuk sebagai admin lewat halaman Admin, tidak perlu sandi lagi
         _boleh = True
         if _sandi:
@@ -1095,6 +1260,41 @@ if st.session_state.get("admin_ok"):
                         st.session_state["ak_idx"] = 0
                         st.session_state["ak_loncat"] = 0
                         st.rerun()
+            st.markdown("**Atau unggah slide berupa gambar JPG**")
+            st.caption("Pilih beberapa gambar sekaligus. Urutan slide mengikuti nama berkas (1.jpg, 2.jpg, 3.jpg ...). "
+                       "Gambar yang diunggah menggantikan slide gambar sebelumnya. Presentasi yang paling baru diunggah (PPT atau JPG) yang tampil.")
+            _gj = st.file_uploader("Gambar slide (JPG atau JPEG)", type=["jpg", "jpeg"], accept_multiple_files=True, key="ak_jpg_up")
+            if _gj:
+                _gj = sorted(_gj, key=lambda x: _urut_alami(x.name))
+                _ok_g, _tolak_g = [], []
+                if len(_gj) > BATAS_SLIDE:
+                    st.error(f"Terlalu banyak gambar (maksimal {BATAS_SLIDE}).")
+                else:
+                    for _x in _gj:
+                        _okx, _whyx = cek_berkas(nama_nm := (nama_aman(_x.name) or "slide.jpg"), _x.getvalue(), 6)
+                        if _okx and Path(nama_nm).suffix.lower() in (".jpg", ".jpeg"):
+                            _ok_g.append((nama_nm, _x.getvalue()))
+                        else:
+                            _tolak_g.append(f"{_x.name}: {_whyx or 'bukan gambar JPG'}")
+                    for _t in _tolak_g:
+                        st.error("Ditolak: " + _t)
+                    if _ok_g:
+                        st.caption(f"{len(_ok_g)} gambar siap dipakai sebagai slide.")
+                        if st.button("Pakai gambar ini sebagai slide", type="primary", key="ak_jpg_simpan"):
+                            DIR_SLIDE.mkdir(parents=True, exist_ok=True)
+                            for _lama in daftar_slide_gambar():
+                                _lama.unlink()
+                            for _i, (_nm, _isi) in enumerate(_ok_g, 1):
+                                (DIR_SLIDE / f"{_i:03d}_{_nm}").write_bytes(_isi)
+                            st.cache_data.clear()
+                            st.session_state["ak_idx"] = 0
+                            st.session_state["ak_loncat"] = 0
+                            st.rerun()
+            if daftar_slide_gambar() and st.button("Hapus slide gambar", key="ak_jpg_hapus"):
+                for _lama in daftar_slide_gambar():
+                    _lama.unlink()
+                st.cache_data.clear()
+                st.rerun()
             if FILE_PPT.is_file() and st.button("Hapus presentasi", key="ak_hapus_ppt"):
                 FILE_PPT.unlink()
                 st.cache_data.clear()
