@@ -827,9 +827,7 @@ def _angka_id(v):
 
 def _jenis_dari_teks(teks):
     t = _kecil(teks)
-    kata = re.findall(r"[a-z]+", t)
-    ada_kur = "kur" in kata or "kredit usaha rakyat" in t
-    ada_umi = "umi" in kata or "ultra mikro" in t
+    ada_kur, ada_umi = "kur" in t.split() or t.startswith("kur") or " kur" in t, "umi" in t
     if ada_kur and not ada_umi:
         return "KUR"
     if ada_umi and not ada_kur:
@@ -848,37 +846,8 @@ def _bulat_id(v):
     return "" if x is None else str(int(round(x)))
 
 
-_POLA_ANGKA_SEL = re.compile(r"^-?\d+([.,]\d+)*%?$")
-_NAMA_DAERAH = ("daerah", "wilayah", "pemda", "kabupaten/kota", "kota/kab.", "kota/kab", "kab./kota", "kab/kota",
-                "nama_wilayah", "nama wilayah", "kota/kabupaten", "kabupaten", "kota", "kab")
-
-
-def _kolom_daerah(kec, kecuali=()):
-    """Indeks kolom nama daerah: cocok persis dulu, baru yang mengandung kata daerah. Kolom Provinsi/Kecamatan tidak dipakai."""
-    for j, k in enumerate(kec):
-        if j not in kecuali and k in _NAMA_DAERAH:
-            return j
-    for j, k in enumerate(kec):
-        if j not in kecuali and k and "kecamatan" not in k and "provinsi" not in k and "debitur" not in k \
-                and any(x in k for x in ("daerah", "wilayah", "pemda", "kota", "kab")):
-            return j
-    return None
-
-
-def _jenis_label_di_atas(m, i, a, b_, maks_atas=6):
-    """Label UMi atau KUR terdekat di atas baris judul (kolom blok dan satu kolom di kiri/kanannya), dicari dari yang terdekat."""
-    k0, k1 = max(0, a - 1), min(m.shape[1], b_ + 1)
-    for r in range(i - 1, max(-1, i - 1 - maks_atas), -1):
-        isi = [x for x in m.iloc[r, k0:k1].tolist() if x is not None]
-        j = _jenis_dari_teks(" ".join(str(x) for x in isi)) if isi else None
-        if j:
-            return j
-    return None
-
-
 def _umi_kur_ringkasan(m, nama_sheet=""):
-    """Tabel ringkas (daerah, nilai, debitur; urutan kolom bebas). Jenis UMi atau KUR dari label di atasnya, judul kolomnya, atau nama sheet.
-    Beberapa tabel dalam satu sheet (berdampingan maupun bertumpuk) dibaca semuanya."""
+    """Tabel ringkas tiga kolom (daerah, nilai, debitur) dengan label KUR atau UMi di atasnya atau pada nama sheet."""
     hasil = []
     for i in range(len(m)):
         baris = m.iloc[i].tolist()
@@ -886,44 +855,40 @@ def _umi_kur_ringkasan(m, nama_sheet=""):
             kec = [_kecil(x) for x in baris[a:b_]]
             if len(kec) < 3:
                 continue
-            jd = next((j for j, k in enumerate(kec) if "debitur" in k), None)
-            jw = _kolom_daerah(kec, kecuali=(jd,) if jd is not None else ())
-            jn = next((j for j, k in enumerate(kec) if j not in (jw, jd) and not _POLA_ANGKA_SEL.match(k)
-                       and any(x in k for x in ("nilai", "penyaluran", "pembiayaan", "jumlah (rp)", "plafon", "realisasi"))), None)
-            if None in (jw, jd, jn):
+            daerah = kec[0] in ("daerah", "kota/kab.", "kota/kab", "kab./kota", "kab/kota", "kabupaten/kota", "wilayah", "pemda") \
+                or kec[0].startswith("daerah")
+            nilai = any(k in kec[1] for k in ("nilai", "penyaluran", "pembiayaan"))
+            if not (daerah and nilai and "debitur" in kec[2]):
                 continue
-            jenis = _jenis_label_di_atas(m, i, a, b_) or _jenis_dari_teks(" ".join(kec)) or _jenis_dari_teks(nama_sheet)
+            jenis = None
+            for r in range(i - 1, max(-1, i - 4), -1):
+                jenis = _jenis_dari_teks(" ".join(str(x) for x in m.iloc[r, a:b_].tolist() if x is not None))
+                if jenis:
+                    break
+            jenis = jenis or _jenis_dari_teks(" ".join(kec)) or _jenis_dari_teks(nama_sheet)
             if jenis is None:
                 continue
-            blok = []
             for r in range(i + 1, len(m)):
                 b = m.iloc[r].tolist()
-                if b[a + jw] is None or _kecil(b[a + jw]) in ("total", "jumlah", "grand total"):
+                if b[a] is None or _kecil(b[a]) in ("total", "jumlah"):
                     break
-                n, d = _bulat_id(b[a + jn]), _bulat_id(b[a + jd])
-                if n == "" and d == "":
-                    break
-                blok.append((jenis, [jenis, _wilayah_rapi(b[a + jw]), n, d]))
-            # Tabel ringkas: satu baris per daerah. Daerah yang berulang berarti data rinci per transaksi, dibaca oleh _umi_kur_mentah.
-            if blok and len({x[1][1] for x in blok}) == len(blok):
-                hasil += blok
+                hasil.append((jenis, [jenis, _wilayah_rapi(b[a]), _bulat_id(b[a + 1]), _bulat_id(b[a + 2])]))
     return hasil
 
 
 def _umi_kur_mentah(m, nama_sheet=""):
-    """Data rinci per baris (bukan tabel ringkas): dijumlahkan per daerah. Semua tabel rinci di sheet dibaca (UMi dan KUR boleh satu sheet).
-    Jenis dari nama sheet, label di atas tabel, atau judul kolomnya."""
-    hasil, dipakai = [], set()
+    """Data rinci per baris (bukan tabel ringkas): dijumlahkan per daerah. Jenis dari nama sheet atau judul kolomnya."""
+    nama_wil = ("nama_wilayah", "wilayah", "kabupaten/kota", "kota/kab.", "kota/kab", "kab./kota", "daerah", "pemda")
     for i in range(min(len(m), 80)):
         baris = m.iloc[i].tolist()
         for a, b_ in _segmen_baris(baris):
             kec = [_kecil(x) for x in baris[a:b_]]
+            jw = next((j for j, k in enumerate(kec) if k in nama_wil), None)
             jd = next((j for j, k in enumerate(kec) if "debitur" in k), None)
-            jw = _kolom_daerah(kec, kecuali=(jd,) if jd is not None else ())
             jn = next((j for j, k in enumerate(kec) if any(x in k for x in ("penyaluran", "pembiayaan")) and "debitur" not in k), None)
-            if None in (jw, jd, jn) or (a, b_) in dipakai:
+            if None in (jw, jd, jn):
                 continue
-            jenis = _jenis_dari_teks(nama_sheet) or _jenis_label_di_atas(m, i, a, b_)
+            jenis = _jenis_dari_teks(nama_sheet)
             if jenis is None:
                 if "nama_skema" in kec or "jml_penyaluran" in kec:
                     jenis = "KUR"
@@ -946,9 +911,8 @@ def _umi_kur_mentah(m, nama_sheet=""):
                 x[0] += n or 0.0
                 x[1] += d or 0.0
             if agr:
-                dipakai.add((a, b_))
-                hasil += [(jenis, [jenis, w, str(int(round(v[0]))), str(int(round(v[1])))]) for w, v in agr.items()]
-    return hasil
+                return [(jenis, [jenis, w, str(int(round(v[0]))), str(int(round(v[1])))]) for w, v in agr.items()]
+    return []
 
 
 def _umi_kur_longgar(m, nama_sheet=""):
@@ -1003,57 +967,12 @@ def _umi_kur_longgar(m, nama_sheet=""):
     return []
 
 
-def _umi_kur_berjenis(m, nama_sheet=""):
-    """Satu tabel dengan kolom 'Jenis Pembiayaan' (UMI/KUR) di tiap baris, plus daerah, nilai, dan debitur."""
-    hasil = []
-    for i in range(len(m)):
-        baris = m.iloc[i].tolist()
-        kec = [_kecil(x) for x in baris]
-        cj = [k for k, t in enumerate(kec) if t and ("jenis" in t or t in ("skema", "program"))]
-        if not cj:
-            continue
-        sisa = [k for k in range(len(kec)) if k != cj[0]]
-        kd = _kolom_daerah(kec)
-        if kd is None:
-            continue
-        kn = next((k for k in sisa if k != kd and kec[k] and not any(w in kec[k] for w in ("debitur", "jml", "jumlah debitur"))
-                   and any(w in kec[k] for w in ("nilai", "penyaluran", "pembiayaan", "plafon", "realisasi", "jumlah"))), None)
-        kb = next((k for k in sisa if k != kd and kec[k] and "debitur" in kec[k]), None)
-        if kn is None or kb is None:
-            continue
-        for r in range(i + 1, len(m)):
-            b = m.iloc[r].tolist()
-            if b[kd] is None and b[cj[0]] is None:
-                break
-            if b[kd] is None or _kecil(b[kd]) in ("total", "jumlah", "grand total"):
-                continue
-            jenis = _jenis_dari_teks(b[cj[0]])
-            if jenis is None:
-                continue
-            hasil.append((jenis, [jenis, _wilayah_rapi(b[kd]), _bulat_id(b[kn]), _bulat_id(b[kb])]))
-        if hasil:
-            return hasil
-    return hasil
-
-
 def _konv_umi_kur(m, nama_sheet=""):
-    """Gabungkan hasil tiga pembaca. Untuk tiap jenis (UMi, KUR) dipakai pembaca pertama yang menemukannya, jadi
-    UMi dan KUR boleh berada di satu sheet, di sheet terpisah, atau salah satunya berupa tabel ringkas dan lainnya rinci."""
-    per_jenis = {}
-    for fn in (_umi_kur_berjenis, _umi_kur_ringkasan, _umi_kur_mentah, _umi_kur_longgar):
-        try:
-            h = fn(m, nama_sheet)
-        except Exception:
-            h = []
-        for jenis in ("UMi", "KUR"):
-            if jenis not in per_jenis:
-                baris = [x[1] for x in h if x[0] == jenis]
-                if baris:
-                    per_jenis[jenis] = baris
-    if not per_jenis:
+    hasil = _umi_kur_ringkasan(m, nama_sheet) or _umi_kur_mentah(m, nama_sheet) or _umi_kur_longgar(m, nama_sheet)
+    if not hasil:
         return None
-    return pd.DataFrame([r for j in ("UMi", "KUR") for r in per_jenis.get(j, [])],
-                        columns=KOLOM_KETAT["PENYALURAN PEMBIAYAAN UMi & KUR"])
+    urut = sorted(hasil, key=lambda x: 0 if x[0] == "UMi" else 1)
+    return pd.DataFrame([x[1] for x in urut], columns=KOLOM_KETAT["PENYALURAN PEMBIAYAAN UMi & KUR"])
 
 
 def _nama_pemda(v):
@@ -1181,6 +1100,112 @@ def konversi_file_kerja(mentah):
     return hasil
 
 
+# Sheet berisi nilai KUMULATIF per bulan; dipakai untuk menangkap salah isi (mis. file bulan lain, angka bulan salah).
+_SHEET_KUMULATIF = {
+    "REALISASI BELANJA NEGARA": "Realisasi Belanja Negara",
+    "CAPAIAN PENYALURAN TKD": "Realisasi TKD",
+    "REALISASI BELANJA KL": "Realisasi Belanja K/L",
+}
+
+
+def _total_kumulatif(df, sheet):
+    """Total realisasi per (tahun, nomor bulan) dari satu tabel; {} bila kolom tidak lengkap."""
+    if df is None or df.empty:
+        return {}
+    kt = kolom_tahun(df)
+    kb = next((c for c in df.columns if str(c).strip().lower() == "bulan"), None)
+    kr = next((c for c in df.columns if str(c).strip().lower() in ("realisasi (rp)", "realisasi")), None)
+    if not (kt and kb and kr):
+        return {}
+    kn = next((c for c in df.columns if str(c).strip().lower() in ("kategori", "jenis dana", "jenis belanja", "nama belanja")), None)
+    d = pd.DataFrame({
+        "t": pd.to_numeric(df[kt].astype(str).str.replace(r"\.0$", "", regex=True), errors="coerce"),
+        "b": df[kb].astype(str).str.strip().str.lower().map({b: i + 1 for i, b in enumerate(BULAN_URUT)}),
+        "v": df[kr].map(_angka_id),
+        "n": df[kn].astype(str).str.strip().str.lower() if kn else "",
+    }).dropna(subset=["t", "b", "v"])
+    if d.empty:
+        return {}
+    d = d[~d["n"].str.match(r"^(total|jumlah)\b", na=False)]
+    hasil = {}
+    for (t, b), g in d.groupby(["t", "b"]):
+        if sheet == "REALISASI BELANJA NEGARA":
+            tot = g[g["n"] == "belanja negara"]
+            g = tot if not tot.empty else g
+        hasil[(int(t), int(b))] = float(g["v"].sum())
+    return hasil
+
+
+def periksa_kumulatif(sheet, baru, lama):
+    """Bandingkan nilai kumulatif bulan yang diunggah dengan bulan sebelum dan sesudahnya yang sudah ada.
+    Tampilkan peringatan (tidak memblokir simpan) bila turun, melebihi bulan berikutnya, atau melonjak tajam."""
+    nama = _SHEET_KUMULATIF.get(sheet)
+    if not nama:
+        return
+    nb = _total_kumulatif(baru, sheet)
+    if not nb:
+        return
+    nl = _total_kumulatif(lama, sheet)
+    nm_bln = [b.capitalize() for b in BULAN_URUT]
+
+    def fmt(v):
+        return f"Rp {v / 1e12:,.2f} T".replace(",", "X").replace(".", ",").replace("X", ".") if abs(v) >= 1e12 \
+            else f"Rp {v / 1e9:,.2f} M".replace(",", "X").replace(".", ",").replace("X", ".")
+
+    for (t, b), v in sorted(nb.items()):
+        sebelum = sorted(k for k in nl if k[0] == t and k[1] < b and k not in nb)
+        sesudah = sorted(k for k in nl if k[0] == t and k[1] > b and k not in nb)
+        label = f"{nm_bln[b - 1]} {t}"
+        if sebelum:
+            k = sebelum[-1]
+            if v < nl[k]:
+                st.warning(f"{nama} {label} ({fmt(v)}) lebih RENDAH dari {nm_bln[k[1] - 1]} ({fmt(nl[k])}). Data ini kumulatif, "
+                           "jadi seharusnya tidak turun. Periksa apakah file dan bulan yang dipilih sudah benar.")
+        if sesudah:
+            k = sesudah[0]
+            if v > nl[k]:
+                st.warning(f"{nama} {label} ({fmt(v)}) lebih TINGGI dari {nm_bln[k[1] - 1]} ({fmt(nl[k])}) yang sudah tersimpan. "
+                           "Data kumulatif seharusnya makin besar tiap bulan. Periksa apakah file ini memang posisi bulan tersebut.")
+        if sebelum and not sesudah:
+            k = sebelum[-1]
+            naik = v - nl[k]
+            rata = nl[k] / k[1] if k[1] else 0
+            if rata > 0 and naik > 3 * rata * (b - k[1]) and naik > 0:
+                st.warning(f"{nama} {label} naik {fmt(naik)} dari {nm_bln[k[1] - 1]}, lebih dari 3 kali rata-rata kenaikan per bulan sejauh ini. "
+                           "Pastikan angka ini memang posisi akhir bulan yang dipilih.")
+
+
+
+def _kunci_periode(df):
+    """Seri 'tahun|bulan' (huruf kecil) per baris, atau None bila tabel tidak punya kolom Tahun dan Bulan."""
+    kt = kolom_tahun(df)
+    kb = next((c for c in df.columns if str(c).strip().lower() == "bulan"), None)
+    if kt is None or kb is None:
+        return None
+    th = df[kt].astype(str).str.strip().str.replace(r"\.0$", "", regex=True)
+    bl = df[kb].astype(str).str.strip().str.lower()
+    return th + "|" + bl
+
+
+def buang_periode_sama(lama, baru):
+    """Buang dari data lama baris yang periodenya (Tahun + Bulan) sama dengan periode di file baru.
+    Mengembalikan (data lama sisa, jumlah baris dibuang, daftar nama periode yang diganti)."""
+    kl, kb = _kunci_periode(lama), _kunci_periode(baru)
+    if kl is None or kb is None:
+        return lama, 0, []
+    ada = set(kb[kb.str.strip("|") != ""])
+    ada = {k for k in ada if not k.startswith("nan|") and not k.endswith("|nan") and not k.endswith("|")}
+    hapus = kl.isin(ada)
+    if not hapus.any():
+        return lama, 0, []
+    nm = [b.capitalize() for b in BULAN_URUT]
+    nama = []
+    for k in sorted(set(kl[hapus])):
+        t, b = k.split("|", 1)
+        nama.append(f"{b.capitalize()} {t}")
+    return lama[~hapus].reset_index(drop=True), int(hapus.sum()), nama
+
+
 def siapkan_simpan(sheet, baru, mode, tampil=True):
     """Periksa satu tabel terhadap data yang sudah ada dan tampilkan peringatan. Mengembalikan (hasil siap simpan atau None, jumlah baris baru)."""
     lama = get_data(sheet)
@@ -1226,11 +1251,20 @@ def siapkan_simpan(sheet, baru, mode, tampil=True):
     if gabung and th_lama and th_baru and set(th_baru) <= set(th_lama):
         st.info("Semua tahun di tabel ini (" + ", ".join(map(str, th_baru)) + ") sudah ada di data lama. "
                 "Baris yang sama persis akan dilewati.")
+    try:
+        periksa_kumulatif(sheet, baru, lama)
+    except Exception:
+        pass   # pemeriksaan tambahan; tidak boleh menggagalkan unggahan
     st.dataframe(baru.head(30).fillna(""), use_container_width=True, hide_index=True)
     if not siap:
         return None, 0
     if gabung:
         _ada_bln = any(str(c).strip().lower() == "bulan" for c in baru.columns)
+        # Periode (Tahun + Bulan) yang sama dengan file baru diganti seluruhnya, supaya angka koreksi tidak berdampingan dengan angka lama.
+        lama, _n_ganti, _periode_ganti = buang_periode_sama(lama, baru)
+        if _n_ganti:
+            st.info(f"Data periode {', '.join(_periode_ganti)} yang sudah tersimpan ({_n_ganti} baris) akan DIGANTI dengan isi file ini. "
+                    "Periode lain tidak diubah.")
         _bagian = [jadikan_teks(baru), jadikan_teks(lama)] if _ada_bln else [jadikan_teks(lama), jadikan_teks(baru)]
         hasil = pd.concat(_bagian, ignore_index=True).drop_duplicates().reset_index(drop=True)
         return hasil, len(hasil) - len(lama)
