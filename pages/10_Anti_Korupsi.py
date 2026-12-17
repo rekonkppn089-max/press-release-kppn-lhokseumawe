@@ -1169,7 +1169,8 @@ if st.session_state.get("admin_ok"):
         else:
             st.caption(f"Data indikator yang sedang tampil berasal dari: {SUMBER_DATA or 'belum ada'}. "
                        "Isi file Excel (.xlsx) atau CSV dengan kolom Kategori, Indikator, Nilai, Skala Maks, Target, Satuan, Keterangan, Tahun. "
-                       "Judul kolom dicari otomatis di sheet dan baris mana pun. Hanya Kategori dan Indikator yang wajib.")
+                       "Judul kolom dicari otomatis di sheet dan baris mana pun. Hanya Kategori dan Indikator yang wajib. "
+                       "Kotak ini khusus Excel dan CSV. Untuk PDF dan Word pakai kotak \"Unggah dokumen\" di bawahnya; untuk PPT dan JPG pakai kotak \"Unggah presentasi\".")
             st.download_button("Unduh contoh Excel", contoh_excel(), file_name="ANTI_KORUPSI_contoh.xlsx",
                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key="ak_xl_tpl")
             _mode_x = st.radio("Cara menyimpan", ["Ganti seluruh data", "Tambahkan ke data yang ada"], horizontal=True, key="ak_xl_mode",
@@ -1304,31 +1305,6 @@ if st.session_state.get("admin_ok"):
                 st.cache_data.clear()
                 st.rerun()
 
-            _dk = st.file_uploader("Dokumen atau gambar materi (PDF, Word, JPG, PNG)", type=["pdf", "docx", "png", "jpg", "jpeg", "webp"],
-                                   accept_multiple_files=True, key="ak_dok")
-            if _dk and st.button("Tampilkan di halaman", type="primary", key="ak_dsimpan"):
-                DIR_DOK.mkdir(parents=True, exist_ok=True)
-                _ditolak = []
-                for _x in _dk:
-                    _nm = nama_aman(_x.name)
-                    _isi = _x.getvalue()
-                    _ok, _why = cek_berkas(_nm, _isi, BATAS_DOK_MB) if _nm else (False, "nama berkas tidak valid")
-                    if _ok and Path(_nm).suffix.lower() in EKS_DOK:
-                        (DIR_DOK / _nm).write_bytes(_isi)
-                    else:
-                        _ditolak.append(f"{_nm or _x.name}: {_why or 'jenis berkas tidak diizinkan'}")
-                if _ditolak:
-                    st.session_state["ak_ditolak"] = _ditolak
-                st.rerun()
-            for _t in st.session_state.pop("ak_ditolak", []):
-                st.error("Ditolak: " + _t)
-            for _f in daftar_dokumen():
-                _c1, _c2 = st.columns([5, 1])
-                _c1.caption(_f.name)
-                if _c2.button("Hapus", key="hd_" + _f.name):
-                    _f.unlink()
-                    st.rerun()
-
             st.divider()
             _v = st.file_uploader("Ganti video kartun (MP4)", type=["mp4"], key="ak_vid")
             if _v is not None and st.button("Pakai video ini", type="primary", key="ak_vsimpan"):
@@ -1341,6 +1317,107 @@ if st.session_state.get("admin_ok"):
                     _tujuan.parent.mkdir(parents=True, exist_ok=True)
                     _tujuan.write_bytes(_isi_v)
                     st.rerun()
+
+
+    with st.expander("Unggah dokumen PDF, Word, atau gambar materi (untuk admin)"):
+        st.caption("Dokumen PDF, Word (.docx), atau gambar (JPG, PNG) yang diunggah di sini tampil di bagian Dokumen dan materi pada halaman ini. "
+                   "Satu berkas maksimal 15 MB. Berkas disimpan di server, jadi bisa hilang saat aplikasi di-deploy ulang.")
+        _dk = st.file_uploader("Dokumen atau gambar materi (PDF, Word, JPG, PNG)", type=["pdf", "docx", "png", "jpg", "jpeg", "webp"],
+                               accept_multiple_files=True, key="ak_dok")
+        if _dk and st.button("Tampilkan di halaman", type="primary", key="ak_dsimpan"):
+            DIR_DOK.mkdir(parents=True, exist_ok=True)
+            _ditolak = []
+            for _x in _dk:
+                _nm = nama_aman(_x.name)
+                _isi = _x.getvalue()
+                _ok, _why = cek_berkas(_nm, _isi, BATAS_DOK_MB) if _nm else (False, "nama berkas tidak valid")
+                if _ok and Path(_nm).suffix.lower() in EKS_DOK:
+                    (DIR_DOK / _nm).write_bytes(_isi)
+                else:
+                    _ditolak.append(f"{_nm or _x.name}: {_why or 'jenis berkas tidak diizinkan'}")
+            if _ditolak:
+                st.session_state["ak_ditolak"] = _ditolak
+            st.rerun()
+        for _t in st.session_state.pop("ak_ditolak", []):
+            st.error("Ditolak: " + _t)
+        for _f in daftar_dokumen():
+            _c1, _c2 = st.columns([5, 1])
+            _c1.caption(_f.name)
+            if _c2.button("Hapus", key="hd_" + _f.name):
+                _f.unlink()
+                st.rerun()
+
+
+    with st.expander("Hapus isi halaman ini (untuk admin)"):
+        st.caption("Semua yang sedang tampil di halaman ini dan tombol hapusnya ada di satu tempat. Centang kotak konfirmasi dulu supaya tombol hapus aktif.")
+        _yakin = st.checkbox("Saya yakin ingin menghapus", key="ak_yakin_hapus")
+
+        st.markdown("**Data indikator**")
+        st.caption(f"Sumber yang tampil sekarang: {SUMBER_DATA or 'belum ada'}.")
+        if sumber_data is not None and sumber_data(SHEET_INTEGRITAS) != "Google Sheets":
+            if st.button("Hapus data Excel unggahan", key="ak_h2_xl", disabled=not _yakin):
+                try:
+                    hapus_unggahan(SHEET_INTEGRITAS)
+                    st.cache_data.clear()
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Gagal menghapus: {e}")
+        if FILE_LOKAL.is_file():
+            if st.button("Hapus data CSV unggahan lama", key="ak_h2_csv", disabled=not _yakin):
+                FILE_LOKAL.unlink()
+                st.cache_data.clear()
+                st.rerun()
+        if SUMBER_DATA == "presentasi PPT":
+            st.caption("Angka ini diambil dari tabel di presentasi. Hapus presentasinya di bawah untuk menghilangkannya.")
+        elif SUMBER_DATA == "Google Sheets":
+            st.caption("Angka ini berasal dari sheet ANTI KORUPSI di Google Sheets, jadi dihapus atau diubah langsung di Google Sheets. "
+                       "Atau unggah Excel baru yang menggantikannya.")
+
+        st.markdown("**Presentasi**")
+        _ada_pres = False
+        if FILE_PPT.is_file():
+            _ada_pres = True
+            if st.button("Hapus presentasi PPT", key="ak_h2_ppt", disabled=not _yakin):
+                FILE_PPT.unlink()
+                st.cache_data.clear()
+                st.rerun()
+        if daftar_slide_gambar():
+            _ada_pres = True
+            if st.button(f"Hapus {len(daftar_slide_gambar())} slide gambar JPG", key="ak_h2_jpg", disabled=not _yakin):
+                for _lm in daftar_slide_gambar():
+                    _lm.unlink()
+                st.cache_data.clear()
+                st.rerun()
+        if not _ada_pres:
+            st.caption("Belum ada presentasi.")
+
+        st.markdown("**Dokumen dan materi**")
+        _dok_h = daftar_dokumen()
+        if not _dok_h:
+            st.caption("Belum ada dokumen.")
+        for _fh in _dok_h:
+            _h1, _h2 = st.columns([5, 1])
+            _h1.caption(_fh.name)
+            if _h2.button("Hapus", key="ak_h2_dok_" + _fh.name, disabled=not _yakin):
+                _fh.unlink()
+                st.rerun()
+
+        st.markdown("**Video**")
+        if FILE_VIDEO is not None:
+            _v1, _v2 = st.columns([5, 1])
+            _v1.caption(FILE_VIDEO.name)
+            if _v2.button("Hapus", key="ak_h2_vid", disabled=not _yakin):
+                try:
+                    FILE_VIDEO.unlink()
+                    st.cache_data.clear()
+                    st.rerun()
+                except OSError as e:
+                    st.error(f"Gagal menghapus video: {e}")
+            st.caption("Bila video ini ikut tersimpan di GitHub (folder data), setelah deploy ulang video muncul lagi. "
+                       "Hapus juga dari GitHub: git rm data/" + FILE_VIDEO.name + ", lalu git commit dan git push.")
+        else:
+            st.caption("Belum ada video.")
+        st.caption("Catatan: presentasi, dokumen, dan video disimpan sebagai file di server. Yang berasal dari GitHub muncul lagi setelah deploy ulang kecuali dihapus juga dari GitHub.")
 
 
 # =====================================================
