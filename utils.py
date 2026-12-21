@@ -1005,6 +1005,41 @@ def periksa_sesi_admin():
         st.session_state["admin_terakhir"] = skrg
 
 
+@st.cache_data(show_spinner=False)
+def _css_foto_sidebar(path_str, waktu_ubah):
+    """Foto KPPN sebagai latar menu samping (dipotong tegak, dikecilkan, ditimpa lapisan navy supaya tulisan tetap terbaca)."""
+    try:
+        from PIL import Image, ImageOps
+        from io import BytesIO
+        g = ImageOps.exif_transpose(Image.open(path_str)).convert("RGB")
+        w, h = g.size
+        lebar = int(h * 0.42)
+        kiri = max(0, min(w - lebar, int(w * 0.5 - lebar / 2)))
+        g = g.crop((kiri, 0, kiri + lebar, h))
+        g.thumbnail((420, 1000))
+        buf = BytesIO()
+        g.save(buf, format="JPEG", quality=62, optimize=True)
+        uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return ""
+    return ("<style>.stApp section[data-testid=\"stSidebar\"]{background:"
+            "linear-gradient(180deg,rgba(11,64,112,.78) 0%,rgba(8,47,80,.86) 45%,rgba(5,30,54,.94) 100%),"
+            "url(" + uri + ") center top/cover no-repeat !important;}</style>")
+
+
+def _foto_sidebar():
+    akar = Path(__file__).resolve().parent
+    for folder in (akar / "data" / "foto_kppn", akar / "foto_kppn", akar / "assets" / "foto_kppn", akar / "data" / "foto"):
+        try:
+            if folder.is_dir():
+                for f in sorted(folder.iterdir(), key=lambda x: x.name.lower()):
+                    if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                        return _css_foto_sidebar(str(f), f.stat().st_mtime)
+        except OSError:
+            continue
+    return ""
+
+
 def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_peran="Admin Dashboard"):
     """Sidebar seragam. halaman_aktif = 'Home' atau salah satu nama menu di MENU_NAV."""
     periksa_sesi_admin()
@@ -1012,6 +1047,9 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
+    _fs = _foto_sidebar()
+    if _fs:
+        st.markdown(_fs, unsafe_allow_html=True)
     def kotak_aktif_html(label):
         ik = IKON_NAV.get(label)
         ikon_html = ('<span class="nav-ikon">%s</span>' % ik) if ik else ""
