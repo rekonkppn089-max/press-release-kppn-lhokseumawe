@@ -865,7 +865,15 @@ table.rt th,table.tb th,table.rk th{font-size:12px !important;letter-spacing:.6p
   font-size:14px !important;font-weight:500 !important;color:#D4E3F0 !important;line-height:1.35 !important;}
 .stApp section[data-testid="stSidebar"] p strong{font-size:12px !important;letter-spacing:1.2px !important;opacity:1 !important;color:#9CBAD3 !important;}
 .stApp section[data-testid="stSidebar"] .nav-aktif{font-size:14px !important;}
-@media (min-width:769px){.stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{margin-top:-48px !important;}}
+@media (min-width:769px){
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{margin-top:-100px !important;}
+  /* ikon SIPANDA sejajar dengan logo Kemenkeu di bar atas (tinggi bar 56 px, pusat 28 px) */
+  .stApp section[data-testid="stSidebar"] .sb-merek{padding-top:0 !important;}
+  .stApp section[data-testid="stSidebar"] .sb-merek > div:first-child:not(.sb-nama){width:40px !important;height:40px !important;}
+  .stApp section[data-testid="stSidebar"] .sb-merek img{width:30px !important;height:30px !important;}
+  /* tombol tutup sidebar tetap bisa diklik */
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarHeader"]{position:relative;z-index:5;}
+}
 
 /* ukuran huruf terkecil dinaikkan sedikit agar terbaca */
 .stApp [data-testid="stCaptionContainer"],.stApp [data-testid="stCaptionContainer"] p{font-size:12.5px;}
