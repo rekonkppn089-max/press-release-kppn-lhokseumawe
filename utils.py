@@ -617,6 +617,20 @@ MENU_NAV = [
     ("Anti Korupsi", "pages/10_Anti_Korupsi.py"),
 ]
 
+# Ikon Material per menu (tampil di samping label; bila nama tidak dikenal Streamlit, ikon kosong dan menu tetap berfungsi)
+IKON_NAV = {
+    "Home": "home",
+    "Kinerja Pendapatan APBN": "trending_up",
+    "Realisasi Belanja K/L": "account_balance",
+    "Capaian Penyaluran TKD": "payments",
+    "Realisasi Belanja Negara": "receipt_long",
+    "Penyaluran UMi & KUR": "handshake",
+    "Monitoring KOPDES dan MBG": "monitoring",
+    "Digitalisasi Pembayaran": "contactless",
+    "Press Release": "campaign",
+    "Anti Korupsi": "gpp_good",
+}
+
 SIDEBAR_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -694,9 +708,96 @@ SIDEBAR_CSS = """
 """
 
 
-def _tautan_halaman(path, label):
+SIDEBAR_PREMIUM_CSS = """
+<style>
+/* =====================================================================
+   SIDEBAR PREMIUM (navy, biru, emas). Dimuat terakhir supaya menimpa gaya lama.
+   ===================================================================== */
+.stApp section[data-testid="stSidebar"]{
+  background:
+    radial-gradient(360px 240px at 0% 0%,rgba(29,155,224,.32),transparent 70%),
+    radial-gradient(300px 220px at 100% 100%,rgba(224,169,46,.10),transparent 70%),
+    linear-gradient(180deg,#0B4070 0%,#082F50 40%,#051E36 100%) !important;
+  border-right:1px solid rgba(224,169,46,.18) !important;
+  box-shadow:6px 0 28px -14px rgba(5,30,54,.55) !important;}
+
+/* garis emas tipis di bawah merek */
+.sb-garis-emas{height:1px;margin:6px 2px 14px;
+  background:linear-gradient(90deg,rgba(224,169,46,0) 0%,rgba(224,169,46,.85) 35%,rgba(240,205,120,.9) 50%,rgba(224,169,46,.85) 65%,rgba(224,169,46,0) 100%);}
+.stApp .sb-merek > div:first-child:not(.sb-nama){box-shadow:0 0 0 2px rgba(224,169,46,.55),0 6px 16px rgba(0,0,0,.35) !important;}
+
+/* judul kelompok: aksen emas */
+.stApp section[data-testid="stSidebar"] p strong{
+  display:flex;align-items:center;gap:8px;color:#E9C46A !important;font-size:11.5px !important;letter-spacing:1.8px !important;font-weight:700 !important;}
+.stApp section[data-testid="stSidebar"] p strong::before{content:"";width:14px;height:2px;border-radius:2px;background:#E0A92E;flex:none;}
+
+/* butir menu */
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a{
+  position:relative;gap:12px;padding:10px 14px !important;margin:3px 0 !important;min-height:44px;border-radius:12px !important;
+  border:1px solid transparent;transition:background .2s ease,transform .2s ease,border-color .2s ease,box-shadow .2s ease !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"]{
+  flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.07);color:#9CC9EA !important;font-size:19px !important;transition:background .2s ease,color .2s ease;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{
+  background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,.03)) !important;
+  border-color:rgba(255,255,255,.10);transform:translateX(4px);box-shadow:0 6px 16px -10px rgba(0,0,0,.6);}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover [data-testid="stIconMaterial"]{
+  background:rgba(224,169,46,.20);color:#F0CD78 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover p{color:#FFFFFF !important;}
+
+/* butir aktif: pil biru bergradien, bar emas di kiri, cahaya lembut */
+.stApp section[data-testid="stSidebar"] .nav-aktif{
+  position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 14px !important;margin:3px 0 12px !important;
+  border-radius:12px !important;color:#FFFFFF !important;font-size:14px !important;font-weight:600 !important;
+  background:linear-gradient(135deg,#2AA7EC 0%,#1687C9 55%,#1273B3 100%) !important;
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 10px 22px -10px rgba(22,135,201,.85),0 0 0 1px rgba(5,30,54,.25),inset 0 1px 0 rgba(255,255,255,.28) !important;}
+.stApp section[data-testid="stSidebar"] .nav-aktif::before{
+  content:"";position:absolute;left:-1px;top:9px;bottom:9px;width:4px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#F5D47A,#E0A92E);box-shadow:0 0 10px rgba(224,169,46,.7);}
+.stApp section[data-testid="stSidebar"] .nav-ikon{
+  flex:none;width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.20);color:#FFFFFF;font-family:'Material Symbols Rounded','Material Symbols Outlined' !important;
+  font-size:19px;font-weight:400;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;
+  font-feature-settings:'liga';-webkit-font-feature-settings:'liga';}
+.stApp section[data-testid="stSidebar"] .nav-teks{color:#FFFFFF !important;line-height:1.35;}
+
+/* kartu akun: kaca bening serasi dengan halaman masuk */
+.stApp section[data-testid="stSidebar"] hr{border:0 !important;height:1px;background:linear-gradient(90deg,transparent,rgba(224,169,46,.55),transparent) !important;margin:.9rem 0 !important;}
+.stApp section[data-testid="stSidebar"] .ak-nama{letter-spacing:.2px;}
+.stApp section[data-testid="stSidebar"] .ak-nama{color:#FFFFFF !important;}
+.stApp section[data-testid="stSidebar"] .ak-kartu{
+  background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.04)) !important;
+  border:1px solid rgba(255,255,255,.18) !important;border-radius:14px !important;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+.stApp section[data-testid="stSidebar"] .ak-kartu .ak-avatar{
+  background:linear-gradient(135deg,#E0A92E,#B8821A) !important;color:#082F50 !important;font-weight:700 !important;}
+.stApp section[data-testid="stSidebar"] button{border-radius:12px !important;}
+
+@media (max-width:900px){
+  .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a{min-height:44px !important;padding:8px 12px !important;}
+  .stApp section[data-testid="stSidebar"] .nav-aktif{min-height:44px !important;padding:8px 12px !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{transform:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a{transition:none !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{transform:none;}
+}
+</style>
+
+"""
+
+
+def _tautan_halaman(path, label, ikon=None):
     """st.page_link yang tidak menjatuhkan halaman bila file tujuan tidak ditemukan."""
     try:
+        if ikon:
+            try:
+                st.page_link(path, label=label, icon=":material/%s:" % ikon)
+                return
+            except Exception:
+                pass
         st.page_link(path, label=label)
     except Exception:
         st.caption(f"{label} (file {path} tidak ditemukan)")
@@ -891,21 +992,25 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.session_state["_pesan_data_tampil"] = False
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
-    kotak_aktif = '<div class="nav-aktif">%s</div>'
+    st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
+    def kotak_aktif_html(label):
+        ik = IKON_NAV.get(label)
+        ikon_html = ('<span class="nav-ikon">%s</span>' % ik) if ik else ""
+        return '<div class="nav-aktif">%s<span class="nav-teks">%s</span></div>' % (ikon_html, _esc_html(label))
     with st.sidebar:
         st.markdown(merek_sidebar_html(), unsafe_allow_html=True)
-        st.divider()
+        st.markdown('<div class="sb-garis-emas"></div>', unsafe_allow_html=True)
         st.markdown("**NAVIGASI DASHBOARD**")
 
         if halaman_aktif == "Home":
-            st.markdown(kotak_aktif % "Home", unsafe_allow_html=True)
+            st.markdown(kotak_aktif_html("Home"), unsafe_allow_html=True)
         else:
-            _tautan_halaman("Home.py", "Home")
+            _tautan_halaman("Home.py", "Home", IKON_NAV.get("Home"))
         for label, page in MENU_NAV:
             if label == halaman_aktif:
-                st.markdown(kotak_aktif % label, unsafe_allow_html=True)
+                st.markdown(kotak_aktif_html(label), unsafe_allow_html=True)
             else:
-                _tautan_halaman(page, label)
+                _tautan_halaman(page, label, IKON_NAV.get(label))
 
         st.divider()
 
@@ -929,9 +1034,9 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
         # Kartu akun (tampil di semua halaman). Saat belum masuk, seluruh kartu menjadi tautan ke halaman admin
         # (st.page_link supaya sesi tidak terputus); tidak ada lagi tulisan "Masuk sebagai admin".
         kartu = """
-        <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+        <div class="ak-kartu" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
                     background:%s;border:1px solid rgba(255,255,255,.10);margin-bottom:6px;">
-            <div style="width:34px;height:34px;border-radius:50%%;flex:none;background:#1E5A86;color:#fff;
+            <div class="ak-avatar" style="width:34px;height:34px;border-radius:50%%;flex:none;background:#1E5A86;color:#fff;
                         font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;
                         overflow:hidden;">%s</div>
             <div style="flex:1;">
