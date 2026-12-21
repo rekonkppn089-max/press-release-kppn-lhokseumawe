@@ -32,10 +32,21 @@ except ImportError:
 # =========================================================
 _IKON_TAB = Path(__file__).resolve().parent / "logo" / "DJPb.png"
 
+def _ikon_tab():
+    """Ikon tab browser: logo DJPb bila ada, jika tidak emoji."""
+    try:
+        from PIL import Image
+        if _IKON_TAB.is_file():
+            return Image.open(_IKON_TAB)
+    except Exception:
+        pass
+    return "📊"
+
+
 st.set_page_config(
     layout="wide",
     page_title="SIPANDA | KPPN Lhokseumawe",
-    page_icon="📊",
+    page_icon=_ikon_tab(),
     initial_sidebar_state="auto"
 )
 
@@ -1285,6 +1296,18 @@ html{scroll-behavior:smooth;}
   .stApp .st-key-topbar { padding: 9px !important; }
 }
 
+/* Ikon kartu garis (SVG), perubahan dibanding bulan lalu, dan garis tren mini */
+.stApp .sum-ic{color:var(--acc);font-size:0 !important;}
+.stApp .sum-ic svg{display:block;}
+.stApp .sum-trend{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 8px;}
+.stApp .sum-dlt{font-size:12px;font-weight:500;color:#52677B;line-height:1.3;white-space:nowrap;}
+.stApp .sum-dlt b{display:inline-block;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:4px;}
+.stApp .sum-dlt.up b{background:#E3F4EC;color:#0F7B4A;}
+.stApp .sum-dlt.down b{background:#FDE9E7;color:#B42318;}
+.stApp .sum-dlt.flat b{background:#EDF1F5;color:#52677B;}
+.stApp .sum-spark{width:68px;height:28px;color:var(--acc);flex:none;}
+@media(max-width:560px){.stApp .sum-dlt{font-size:11.5px;}.stApp .sum-spark{width:84px;}}
+
 /* Hormati pengaturan aksesibilitas pengguna */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1317,14 +1340,16 @@ tampilkan_sidebar("Home")
 # 6. AMBIL DATA
 # =========================================================
 # Animasi pembuka: tampil sebentar setiap kali halaman dimuat atau di-refresh (CSS saja; hilang sendiri)
-st.markdown(
-    '<div class="splash-s" aria-hidden="true"><div class="splash-k">'
-    '<div class="splash-m">SIPANDA</div>'
-    '<div class="splash-f">Sistem Informasi Pemantauan Anggaran dan Data</div>'
-    '<div class="splash-t"><i></i><i></i><i></i></div><div class="splash-b"></div>'
-    '</div></div>',
-    unsafe_allow_html=True
-)
+if not st.session_state.get("_splash_sudah"):
+    st.session_state["_splash_sudah"] = True
+    st.markdown(
+        '<div class="splash-s" aria-hidden="true"><div class="splash-k">'
+        '<div class="splash-m">SIPANDA</div>'
+        '<div class="splash-f">Sistem Informasi Pemantauan Anggaran dan Data</div>'
+        '<div class="splash-t"><i></i><i></i><i></i></div><div class="splash-b"></div>'
+        '</div></div>',
+        unsafe_allow_html=True
+    )
 
 _muat = st.empty()
 _muat.markdown(
@@ -1776,7 +1801,95 @@ def ringkas_target_realisasi(df):
     return target, real
 
 
-def kartu_ringkas(kelas, ikon, judul, nilai, sub, persen, bawah=None):
+IKON_KARTU = {
+    "pendapatan": '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',
+    "belanja": '<line x1="3" y1="21" x2="21" y2="21"/><line x1="6" y1="18" x2="6" y2="11"/><line x1="10" y1="18" x2="10" y2="11"/>'
+               '<line x1="14" y1="18" x2="14" y2="11"/><line x1="18" y1="18" x2="18" y2="11"/><polygon points="12 3 20 8 4 8"/>',
+    "tkd": '<polygon points="2 6 2 21 8 18 16 21 22 18 22 3 16 6 8 3 2 6"/><line x1="8" y1="3" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="21"/>',
+    "kopdes": '<path d="M3 21h18"/><path d="M5 21V8l7-4 7 4v13"/><path d="M9 21v-6h6v6"/><path d="M9 11h.01M15 11h.01"/>',
+}
+
+
+def ikon_kartu(nama):
+    return ('<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" '
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IKON_KARTU[nama] + '</svg>')
+
+
+def seri_bulanan(df, fungsi):
+    """Nilai per bulan (data kumulatif) pada tahun terpilih: [(nomor_bulan, nilai), ...] urut. fungsi(df_satu_bulan) -> angka."""
+    try:
+        if df is None or df.empty:
+            return []
+        kb = cari_kolom(df, ["Bulan", "Month"])
+        if not kb:
+            return []
+        kt = cari_kolom(df, ["Tahun", "Year"])
+        d = df.copy()
+        if kt:
+            tahun = st.session_state.get("filter_tahun", "Semua")
+            if tahun == "Semua":
+                tt = pd.to_numeric(d[kt], errors="coerce")
+                tahun = int(tt.max()) if tt.notna().any() else None
+            if tahun is not None:
+                d = d[d[kt].astype(str).str.strip() == str(tahun)]
+        d["_nb"] = d[kb].map(nomor_bulan)
+        d = d[d["_nb"].notna()]
+        hasil = []
+        for nb, g in d.groupby("_nb"):
+            try:
+                v = fungsi(g)
+            except Exception:
+                v = np.nan
+            if v is not None and pd.notna(v):
+                hasil.append((int(nb), float(v)))
+        return sorted(hasil)
+    except Exception:
+        return []
+
+
+def html_tren(seri, df_tampil):
+    """Panah perubahan dibanding bulan (atau triwulan) sebelumnya + garis tren mini. '' bila pembanding belum ada."""
+    try:
+        if len(seri) < 2:
+            return ""
+        kb = cari_kolom(df_tampil, ["Bulan", "Month"]) if df_tampil is not None and not df_tampil.empty else None
+        aktif = df_tampil[kb].map(nomor_bulan).max() if kb else np.nan
+        if pd.isna(aktif):
+            aktif = seri[-1][0]
+        titik = [x for x in seri if x[0] <= aktif]
+        if len(titik) < 2:
+            return ""
+        triwulan = st.session_state.get("filter_periode") == "Triwulan"
+        batas = aktif - 3 if triwulan else aktif - 1
+        sebelum = [x for x in titik if x[0] <= batas]
+        if not sebelum:
+            return ""
+        nb_skrg, v_skrg = titik[-1]
+        nb_lalu, v_lalu = sebelum[-1]
+        if v_lalu == 0:
+            return ""
+        p = (v_skrg - v_lalu) / abs(v_lalu) * 100
+        arah, panah = ("up", "▲") if p > 0.05 else (("down", "▼") if p < -0.05 else ("flat", "■"))
+        teks = f"{abs(p):.1f}".replace(".", ",") + "%"
+        chip = (f'<span class="sum-dlt {arah}"><b>{panah} {"+" if p > 0.05 else ("−" if p < -0.05 else "")}{teks}</b>'
+                f' vs {BULAN[nb_lalu - 1][:3]}</span>')
+        nilai = [v for _, v in titik]
+        lo, hi = min(nilai), max(nilai)
+        rentang = (hi - lo) or 1.0
+        n = len(nilai)
+        xs = [2 + i * 80.0 / (n - 1) for i in range(n)]
+        ys = [24 - (v - lo) / rentang * 20 for v in nilai]
+        garis = " ".join(f"{x:.1f},{y:.1f}" for x, y in zip(xs, ys))
+        spark = ('<svg class="sum-spark" viewBox="0 0 84 28" fill="none" aria-hidden="true">'
+                 f'<polygon points="{garis} {xs[-1]:.1f},27 {xs[0]:.1f},27" fill="currentColor" fill-opacity=".10"/>'
+                 f'<polyline points="{garis}" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+                 f'<circle cx="{xs[-1]:.1f}" cy="{ys[-1]:.1f}" r="2.6" fill="currentColor"/></svg>')
+        return f'<div class="sum-trend">{chip}{spark}</div>'
+    except Exception:
+        return ""
+
+
+def kartu_ringkas(kelas, ikon, judul, nilai, sub, persen, bawah=None, tren=""):
     lebar = 0 if pd.isna(persen) else min(max(float(persen), 0), 100)
     teks_persen = bawah or (
         "Data belum tersedia" if pd.isna(persen)
@@ -1786,6 +1899,7 @@ def kartu_ringkas(kelas, ikon, judul, nilai, sub, persen, bawah=None):
 <div class="sum-card {kelas}{'' if ikon else ' noic'}">
 <div class="sum-top"><span>{judul}</span>{f'<span class="sum-ic">{ikon}</span>' if ikon else ''}</div>
 <div class="sum-val">{nilai}</div>
+{tren}
 <div class="sum-sub">{sub}</div>
 <div class="sum-bar"><div style="width:{lebar:.2f}%"></div></div>
 <div class="sum-pct">{teks_persen}</div>
@@ -1794,7 +1908,8 @@ def kartu_ringkas(kelas, ikon, judul, nilai, sub, persen, bawah=None):
 
 
 # --- Data Pendapatan APBN (sheet KINERJA PENDAPATAN APBN) ---
-df_pendapatan = filter_dataframe(ambil_data("KINERJA PENDAPATAN APBN"))
+df_pendapatan_awal = ambil_data("KINERJA PENDAPATAN APBN")
+df_pendapatan = filter_dataframe(df_pendapatan_awal)
 
 kolom_kat_pend = cari_kolom(df_pendapatan, ["kategori"])
 kolom_nilai_pend = cari_kolom(df_pendapatan, ["anggaran (Rp)", "anggaran"])
@@ -1850,7 +1965,8 @@ if pd.isna(pajak_pend):
 porsi_pajak = hitung_persentase(pajak_pend, total_pend)
 
 # --- Data TKD (sheet CAPAIAN PENYALURAN TKD) ---
-df_tkd = filter_dataframe(ambil_data("CAPAIAN PENYALURAN TKD"))
+df_tkd_awal = ambil_data("CAPAIAN PENYALURAN TKD")
+df_tkd = filter_dataframe(df_tkd_awal)
 target_tkd, real_tkd = ringkas_target_realisasi(df_tkd)
 persen_tkd = hitung_persentase(real_tkd, target_tkd)
 
@@ -1887,6 +2003,37 @@ total_penerima = (
 
 persen_kopdes = hitung_persentase(total_terbentuk, total_desa)
 
+# Tren bulanan untuk kartu ringkasan (hanya tampilan; angka kartu tidak berubah)
+def _f_pend(g):
+    k_kat = cari_kolom(g, ["kategori"])
+    k_val = cari_kolom(g, ["anggaran (Rp)", "anggaran"])
+    if not k_kat or not k_val:
+        return np.nan
+    b = g[g[k_kat].astype(str).str.strip().str.lower() == "penerimaan dalam negeri"]
+    return angka(b.iloc[0][k_val]) if not b.empty else np.nan
+
+
+def _f_belanja(g):
+    if not kolom_realisasi or kolom_realisasi not in g.columns:
+        return np.nan
+    if kolom_kategori_hero and kolom_kategori_hero in g.columns:
+        b = g[g[kolom_kategori_hero].astype(str).str.strip().str.lower() == "belanja negara"]
+        if not b.empty:
+            g = b
+    return g[kolom_realisasi].apply(angka).sum(min_count=1)
+
+
+def _f_kopdes(g):
+    if not kolom_terbentuk or kolom_terbentuk not in g.columns:
+        return np.nan
+    return g[kolom_terbentuk].apply(angka).sum(min_count=1)
+
+
+tren_pend = html_tren(seri_bulanan(df_pendapatan_awal, _f_pend), df_pendapatan)
+tren_belanja = html_tren(seri_bulanan(df_belanja_awal, _f_belanja), df_belanja)
+tren_tkd = html_tren(seri_bulanan(df_tkd_awal, lambda g: ringkas_target_realisasi(g)[1]), df_tkd)
+tren_kopdes = html_tren(seri_bulanan(df_kopdes_awal, _f_kopdes), df_kopdes)
+
 st.markdown(
     '<div class="section-title">Ringkasan Utama</div>',
     unsafe_allow_html=True
@@ -1897,7 +2044,7 @@ r1, r2, r3, r4 = st.columns(4, gap="medium")
 
 with r1:
     kartu_ringkas(
-        "c1", "💰", "PENDAPATAN APBN",
+        "c1", ikon_kartu("pendapatan"), "PENDAPATAN APBN",
         format_rupiah(total_pend),
         (
             f"Perpajakan {format_rupiah(pajak_pend)} · "
@@ -1908,34 +2055,38 @@ with r1:
         bawah=(
             f"Porsi perpajakan {persen_id(porsi_pajak)}"
             + (f" · YoY {yoy_pend:+.1f}%".replace(".", ",") if pd.notna(yoy_pend) else "")
-        ) if pd.notna(porsi_pajak) else None
+        ) if pd.notna(porsi_pajak) else None,
+        tren=tren_pend
     )
 
 with r2:
     kartu_ringkas(
-        "c2", "🏛️", "BELANJA NEGARA",
+        "c2", ikon_kartu("belanja"), "BELANJA NEGARA",
         format_rupiah(bn_realisasi),
         f"Pagu {format_rupiah(bn_target)}"
         if pd.notna(bn_target) else "Sheet belanja belum terbaca",
-        bn_capaian
+        bn_capaian,
+        tren=tren_belanja
     )
 
 with r3:
     kartu_ringkas(
-        "c3", "🗺️", "PENYALURAN TKD",
+        "c3", ikon_kartu("tkd"), "PENYALURAN TKD",
         format_rupiah(real_tkd),
         f"Pagu {format_rupiah(target_tkd)}"
         if pd.notna(target_tkd) else "Sheet TKD belum terbaca",
-        persen_tkd
+        persen_tkd,
+        tren=tren_tkd
     )
 
 with r4:
     kartu_ringkas(
-        "c4", "🏢", "KOPDES &amp; MBG",
+        "c4", ikon_kartu("kopdes"), "KOPDES &amp; MBG",
         f"{format_angka(total_terbentuk)}<small>KOPDES</small>",
         f"dari {format_angka(total_desa)} desa · "
         f"{format_angka(total_penerima)} penerima MBG",
-        persen_kopdes
+        persen_kopdes,
+        tren=tren_kopdes
     )
 
 
@@ -2237,10 +2388,10 @@ with tabel_col:
                 on_select="rerun",
                 selection_mode="single-row",
                 column_config={
-                    f"Pagu (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f"),
-                    f"Realisasi (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f"),
-                    f"Sisa (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f"),
-                    "Capaian (%)": st.column_config.NumberColumn("Capaian", format="%.1f%%"),
+                    f"Pagu (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=88),
+                    f"Realisasi (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=118),
+                    f"Sisa (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=82),
+                    "Capaian (%)": st.column_config.ProgressColumn("Capaian", format="%.1f%%", min_value=0, max_value=100, width=128),
                 }
             )
             st.caption(f"Nilai pada tabel dalam Rp {sat_t} ({ {'T': 'triliun', 'M': 'miliar', 'Jt': 'juta'}[sat_t] }). File unduhan memuat angka penuh.")
