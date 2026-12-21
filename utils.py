@@ -1011,20 +1011,20 @@ SIDEBAR_TERANG_CSS = """
 .stApp section[data-testid="stSidebar"]{
   background:linear-gradient(180deg,#FFFFFF 0%,#EEF4FA 55%,#E3EDF7 100%) !important;
   border-right:1px solid rgba(11,64,112,.14) !important;box-shadow:6px 0 28px -16px rgba(11,64,112,.30) !important;}
-.stApp section[data-testid="stSidebar"] .sb-nama{color:#0B4070 !important;}
-.stApp section[data-testid="stSidebar"] .sb-sub{color:#4B6A85 !important;}
+.stApp section[data-testid="stSidebar"] .sb-nama{color:#000000 !important;}
+.stApp section[data-testid="stSidebar"] .sb-sub{color:#222222 !important;}
 .stApp section[data-testid="stSidebar"] p strong{color:#9A6A0C !important;}
 .stApp section[data-testid="stSidebar"] p strong::before{background:#C58A12;}
-.stApp section[data-testid="stSidebar"] a p,.stApp section[data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){color:#1B3A57 !important;}
-.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover p{color:#0B4070 !important;}
+.stApp section[data-testid="stSidebar"] a p,.stApp section[data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){color:#000000 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover p{color:#000000 !important;}
 .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{background:rgba(11,64,112,.08) !important;border-color:rgba(11,64,112,.12) !important;box-shadow:0 6px 16px -12px rgba(11,64,112,.5) !important;}
 .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a > span:first-child{background:rgba(11,64,112,.08) !important;color:#1E5A86 !important;}
 .stApp section[data-testid="stSidebar"] .ak-kartu{background:rgba(11,64,112,.07) !important;border-color:rgba(11,64,112,.16) !important;}
-.stApp section[data-testid="stSidebar"] .ak-nama{color:#0B4070 !important;}
-.stApp section[data-testid="stSidebar"] .ak-no{color:#4B6A85 !important;}
+.stApp section[data-testid="stSidebar"] .ak-nama{color:#000000 !important;}
+.stApp section[data-testid="stSidebar"] .ak-no{color:#222222 !important;}
 .stApp section[data-testid="stSidebar"] .ak-ok{color:#0F7B4A !important;}
 .stApp section[data-testid="stSidebar"] hr{background:linear-gradient(90deg,transparent,rgba(197,138,18,.6),transparent) !important;}
-.stApp section[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#1B3A57 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#000000 !important;}
 </style>
 """
 
