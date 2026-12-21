@@ -710,8 +710,8 @@ SIDEBAR_CSS = """
 
 SIDEBAR_PREMIUM_CSS = """
 <style>
-/* HP: kartu akun admin menempel di dasar panel menu */
-@media (max-width:768px){
+/* kartu akun admin menempel di dasar panel menu (HP, tablet, dan laptop) */
+@media (min-width:1px){
   .stApp section[data-testid="stSidebar"] [data-testid="stSidebarContent"]{display:flex !important;flex-direction:column !important;}
   .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;}
   .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;}
