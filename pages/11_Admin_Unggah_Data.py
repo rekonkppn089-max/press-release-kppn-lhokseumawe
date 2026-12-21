@@ -163,6 +163,31 @@ button[kind="secondary"],button[kind="primary"]{border-radius:8px !important;fon
   .stApp .st-key-kartu_masuk{padding:24px 20px 18px !important;border-radius:18px !important;}
 }
 @media(prefers-reduced-motion:reduce){.st-key-kartu_masuk,.st-key-kartu_masuk::before,.lg-ikon,.st-key-kartu_masuk [data-testid="stFormSubmitButton"] button::after,.st-key-kartu_masuk [data-testid="stAlert"]{animation:none !important;}}
+/* ===== Latar halaman masuk: premium (aurora navy-biru-emas, garis kisi halus, vignet). Hanya aktif saat kartu masuk tampil ===== */
+@keyframes bgHanyut1{0%{transform:translate3d(-3%,-2%,0) scale(1);}50%{transform:translate3d(4%,3%,0) scale(1.08);}100%{transform:translate3d(-3%,-2%,0) scale(1);}}
+@keyframes bgHanyut2{0%{transform:translate3d(3%,2%,0) scale(1.05);}50%{transform:translate3d(-4%,-3%,0) scale(1);}100%{transform:translate3d(3%,2%,0) scale(1.05);}}
+@keyframes bgGaris{0%{background-position:0 0,0 0,-60% 0;}100%{background-position:0 0,0 0,160% 0;}}
+.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"],.stApp:has(.st-key-kartu_masuk) section.main{
+  background:radial-gradient(1100px 620px at 50% -12%,rgba(30,148,218,.34),transparent 62%),
+             radial-gradient(820px 520px at 100% 108%,rgba(224,169,46,.20),transparent 62%),
+             radial-gradient(760px 480px at -6% 98%,rgba(22,135,201,.22),transparent 60%),
+             linear-gradient(168deg,#041526 0%,#082B49 48%,#05203A 100%) !important;
+  box-shadow:inset 0 0 240px 30px rgba(2,10,20,.68);position:relative;}
+.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"]::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;
+  background:radial-gradient(34% 34% at 18% 28%,rgba(42,158,232,.42),transparent 72%),
+             radial-gradient(30% 30% at 84% 72%,rgba(242,193,78,.26),transparent 72%),
+             radial-gradient(26% 26% at 66% 14%,rgba(92,180,255,.20),transparent 72%);
+  filter:blur(26px);animation:bgHanyut1 26s ease-in-out infinite;}
+.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"]::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(rgba(150,200,255,.055) 1px,transparent 1px) 0 0/64px 64px,
+             linear-gradient(90deg,rgba(150,200,255,.055) 1px,transparent 1px) 0 0/64px 64px,
+             linear-gradient(105deg,transparent 40%,rgba(242,193,78,.07) 50%,transparent 60%) -60% 0/60% 100% no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse 70% 62% at 50% 44%,#000 18%,transparent 78%);mask-image:radial-gradient(ellipse 70% 62% at 50% 44%,#000 18%,transparent 78%);
+  animation:bgGaris 14s linear infinite;}
+.stApp:has(.st-key-kartu_masuk) .block-container{position:relative;z-index:1;}
+.stApp .st-key-kartu_masuk{box-shadow:0 50px 100px -34px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.04) inset,0 0 80px -10px rgba(30,148,218,.28) !important;}
+@media(max-width:560px){.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"]::after{background-size:44px 44px,44px 44px,60% 100%;}}
+@media(prefers-reduced-motion:reduce){.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"]::before,.stApp:has(.st-key-kartu_masuk) [data-testid="stMain"]::after{animation:none !important;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1292,6 +1317,55 @@ def hapus_riwayat(nomor):
     return len(d) - len(sisa)
 
 
+EKS_FOTO_LATAR = (".png", ".jpg", ".jpeg", ".webp")
+
+
+@st.cache_data(show_spinner=False, max_entries=4)
+def _foto_latar_uri(path_str, waktu_ubah, maks=1400):
+    """Foto latar dikecilkan lalu disematkan sebagai data URI (cache menyegar bila file berubah). '' bila gagal."""
+    try:
+        from PIL import Image, ImageOps
+        g = ImageOps.exif_transpose(Image.open(path_str)).convert("RGB")
+        g.thumbnail((maks, maks))
+        buf = io.BytesIO()
+        g.save(buf, format="JPEG", quality=74, optimize=True)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return ""
+
+
+def css_latar_kppn():
+    """CSS latar halaman masuk memakai foto gedung KPPN (folder foto_kppn atau data/foto_kppn, sama seperti halaman Home).
+    Bila tidak ada foto, latar aurora bawaan tetap dipakai."""
+    akar = Path(__file__).resolve().parent.parent
+    for folder in (akar / "data" / "foto_kppn", akar / "foto_kppn", akar / "assets" / "foto_kppn", akar / "data" / "foto"):
+        try:
+            if not folder.is_dir():
+                continue
+            daftar = sorted((p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in EKS_FOTO_LATAR),
+                            key=lambda p: p.name.lower())
+            if not daftar:
+                continue
+            uri = _foto_latar_uri(str(daftar[0]), daftar[0].stat().st_mtime)
+            if not uri:
+                continue
+            return (
+                "<style>"
+                "@keyframes fotoZoom{0%{transform:scale(1.02);}50%{transform:scale(1.09);}100%{transform:scale(1.02);}}"
+                ".stApp:has(.st-key-kartu_masuk) [data-testid=\"stMain\"]::before{inset:-2% !important;filter:none !important;"
+                "background:linear-gradient(180deg,rgba(4,21,38,.50) 0%,rgba(7,35,60,.62) 55%,rgba(4,21,38,.88) 100%),"
+                "radial-gradient(60% 50% at 50% 38%,rgba(11,58,92,.0),rgba(4,16,30,.55) 100%),"
+                f"url('{uri}') center 38%/cover no-repeat !important;"
+                "animation:fotoZoom 36s ease-in-out infinite !important;}"
+                ".stApp:has(.st-key-kartu_masuk) [data-testid=\"stMain\"]{background:#041526 !important;}"
+                "@media(prefers-reduced-motion:reduce){.stApp:has(.st-key-kartu_masuk) [data-testid=\"stMain\"]::before{animation:none !important;}}"
+                "</style>")
+        except OSError:
+            continue
+    return ""
+
+
+
 def sandi_admin():
     try:
         return str(st.secrets.get("ADMIN_PASSWORD", "") or "")
@@ -1535,6 +1609,10 @@ if not st.session_state.get("admin_ok"):
             '<b>ADMIN_PASSWORD = "isi-sandi-anda"</b>. Setelah itu restart Streamlit dan muat ulang halaman ini.</div>',
             unsafe_allow_html=True)
         st.stop()
+
+    _css_foto = css_latar_kppn()
+    if _css_foto:
+        st.markdown(_css_foto, unsafe_allow_html=True)
 
     _otp = st.session_state.get("otp_tunggu")
     if _otp and time.time() - _otp["sejak"] > BATAS_OTP:
