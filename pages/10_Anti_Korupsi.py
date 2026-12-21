@@ -67,6 +67,24 @@ SALURAN = [
     ("SIPANDU", "pengaduandjpb.kemenkeu.go.id", "https://pengaduandjpb.kemenkeu.go.id"),
     ("Whistleblowing System", "www.wise.kemenkeu.go.id", "https://www.wise.kemenkeu.go.id"),
 ]
+# Logo WhatsApp (SVG sebaris) untuk kartu saluran pengaduan
+IKON_WA = (
+    '<svg class="wa-ic" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">'
+    '<circle cx="16" cy="16" r="16" fill="#25D366"/>'
+    '<path d="M16 6.2a9.8 9.8 0 0 0-8.4 14.8L6.2 25.8l4.9-1.3A9.8 9.8 0 1 0 16 6.2z" fill="none" stroke="#fff" stroke-width="1.9" stroke-linejoin="round"/>'
+    '<path d="M12.3 11.4c.3-.4.8-.4 1.1 0l.9 1.5c.2.4.1.8-.2 1.1l-.5.5c.8 1.5 1.9 2.5 3.4 3.3l.6-.6c.3-.3.7-.4 1.1-.2l1.6.9c.4.3.4.8.1 1.2-.7 1-1.8 1.5-3 1.2-3.2-.8-5.7-3.2-6.6-6.2-.3-1.1.2-2 1.5-2.7z" fill="#fff"/>'
+    '</svg>'
+)
+
+IKON_SALURAN = {
+    "WhatsApp": IKON_WA,
+    "Telepon": '<svg class="wa-ic" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#0B5394"/><path d=\"M11.2 9.6c.5-.6 1.3-.5 1.7.1l1.5 2.2c.3.5.2 1.1-.2 1.5l-.8.8c1 1.9 2.4 3.3 4.4 4.4l.9-.9c.4-.4 1-.5 1.5-.2l2.2 1.4c.6.4.7 1.2.2 1.7-1.2 1.4-2.8 1.8-4.6 1.1-4.2-1.7-7.3-4.8-8.8-8.9-.5-1.5-.1-3 .6-4.3z\" fill=\"#fff\"/></svg>',
+    "E-mail": '<svg class="wa-ic" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#B45309"/><rect x=\"8\" y=\"10.5\" width=\"16\" height=\"11\" rx=\"2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\"/><path d=\"M8.8 12l7.2 5.4L23.2 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/></svg>',
+    "SIPANDU": '<svg class="wa-ic" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#5B4BB5"/><path d=\"M16 8l6.5 2.4v5.3c0 4-2.7 6.7-6.5 8.3-3.8-1.6-6.5-4.3-6.5-8.3v-5.3z\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/><path d=\"M12.8 15.9l2.3 2.3 4.2-4.4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>',
+    "Whistleblowing System": '<svg class="wa-ic" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#B42318"/><circle cx=\"16\" cy=\"16\" r=\"7.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.9\"/><path d=\"M8.8 16h14.4M16 8.8c-2.6 2.2-2.6 12.2 0 14.4M16 8.8c2.6 2.2 2.6 12.2 0 14.4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\"/></svg>'
+}
+
+
 TAGAR = ["#LayananKPPNGratis", "#TolakGratifikasi", "#WISEKemenkeu", "#SIPANDU"]
 
 # =====================================================
@@ -165,6 +183,8 @@ button[kind="secondary"],button[kind="primary"]{border-radius:8px !important;fon
 .sc-t{font-size:11px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--teks2);}
 .sc-v{font-size:14px;font-weight:600;color:var(--teks);margin-top:6px;word-break:break-word;}
 .sc-v a{color:#0B5394;text-decoration:none;} .sc-v a:hover{text-decoration:underline;}
+.sc-t .wa-ic{vertical-align:-6px;margin-right:6px;}
+.sc-t.wa{color:#128C4A;}
 .tg{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;}
 .tg span{background:#EEF2F6;border:1px solid var(--garis);color:var(--teks);font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:999px;}
 
@@ -1033,7 +1053,7 @@ if HAS_ISI:
     st.markdown('<div class="sj">Saluran pengaduan</div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="sl">' + "".join(
-            f'<div class="sc"><div class="sc-t">{esc(n)}</div><div class="sc-v"><a href="{esc(h)}" target="_blank" rel="noopener">{esc(v)}</a></div></div>'
+            f'<div class="sc"><div class="sc-t{" wa" if n == "WhatsApp" else ""}">{IKON_SALURAN.get(n, "")}{esc(n)}</div><div class="sc-v"><a href="{esc(h)}" target="_blank" rel="noopener">{esc(v)}</a></div></div>'
             for n, v, h in SALURAN) + '</div>', unsafe_allow_html=True)
     st.markdown('<div class="tg">' + "".join(f"<span>{esc(t)}</span>" for t in TAGAR) + '</div>', unsafe_allow_html=True)
 
