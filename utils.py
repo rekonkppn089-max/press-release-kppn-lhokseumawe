@@ -1070,6 +1070,43 @@ def _foto_sidebar(terang=False):
     return ""
 
 
+def _css_font_lokal():
+    """@font-face untuk font yang disimpan di folder static/ (dimuat dari server sendiri, bukan Google Fonts).
+    Hanya font yang filenya ada yang dideklarasikan; bila tidak ada, tampilan memakai cadangan seperti sebelumnya."""
+    akar = Path(__file__).resolve().parent / "static"
+    teks = ""
+    for fam, fl in (("Inter", "inter.woff2"), ("Plus Jakarta Sans", "jakarta.woff2"), ("JetBrains Mono", "jetbrains.woff2")):
+        try:
+            if (akar / fl).is_file():
+                teks += ("@font-face{font-family:'%s';src:url('/app/static/%s') format('woff2');"
+                         "font-weight:100 900;font-style:normal;font-display:swap;}\n" % (fam, fl))
+        except OSError:
+            pass
+    return teks
+
+
+NOTIF_CSS = """
+/* Pesan sistem (info, peringatan, galat, sukses): kartu lembut berikon, seragam di semua halaman */
+.stApp [data-testid="stAlertContainer"]{
+  --ab:#BFD9F2;--abg:#F1F7FD;--ak:#1687C9;
+  --ik:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><line x1='12' y1='16' x2='12' y2='12'/><line x1='12' y1='8' x2='12.01' y2='8'/></svg>");
+  position:relative;background:var(--abg) !important;border:1px solid var(--ab) !important;overflow:hidden;
+  border-radius:12px !important;padding:13px 16px 13px 48px !important;box-shadow:inset 4px 0 0 var(--ak),0 8px 18px -14px rgba(15,42,67,.25);}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]){
+  --ab:#EBD9A6;--abg:#FFF9E8;--ak:#B8860B;
+  --ik:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z'/><line x1='12' y1='9' x2='12' y2='13'/><line x1='12' y1='17' x2='12.01' y2='17'/></svg>");}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]){
+  --ab:#F2C4BF;--abg:#FEF3F2;--ak:#B42318;
+  --ik:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><line x1='15' y1='9' x2='9' y2='15'/><line x1='9' y1='9' x2='15' y2='15'/></svg>");}
+.stApp [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]){
+  --ab:#BFE3CF;--abg:#EFFAF4;--ak:#0F7B4A;
+  --ik:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 11.08V12a10 10 0 1 1-5.93-9.14'/><polyline points='22 4 12 14.01 9 11.01'/></svg>");}
+.stApp [data-testid="stAlertContainer"]::before{content:"";position:absolute;left:15px;top:13px;width:20px;height:20px;
+  background:var(--ak);-webkit-mask:var(--ik) center/contain no-repeat;mask:var(--ik) center/contain no-repeat;}
+.stApp [data-testid="stAlertContainer"] p{color:#2D3E50 !important;font-size:13.5px !important;font-weight:500 !important;line-height:1.5 !important;margin:0 !important;}
+"""
+
+
 def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_peran="Admin Dashboard"):
     """Sidebar seragam. halaman_aktif = 'Home' atau salah satu nama menu di MENU_NAV."""
     periksa_sesi_admin()
@@ -1078,6 +1115,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
     _terang = bool(st.session_state.get("sb_mode_terang", False))
+    st.markdown("<style>" + _css_font_lokal() + NOTIF_CSS + "</style>", unsafe_allow_html=True)
     _fs = _foto_sidebar(_terang)
     if _fs:
         st.markdown(_fs, unsafe_allow_html=True)
