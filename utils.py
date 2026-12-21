@@ -710,6 +710,8 @@ SIDEBAR_CSS = """
 
 SIDEBAR_PREMIUM_CSS = """
 <style>
+/* Blok <style> yang tidak berisi tampilan tetap memakan jarak antarelemen; disembunyikan supaya judul halaman tidak turun jauh. Gayanya tetap berlaku. */
+[data-testid="stMainBlockContainer"] .stElementContainer:has([data-testid="stMarkdownContainer"] > style:only-child){display:none !important;}
 /* =====================================================================
    SIDEBAR PREMIUM (navy, biru, emas). Dimuat terakhir supaya menimpa gaya lama.
    ===================================================================== */
