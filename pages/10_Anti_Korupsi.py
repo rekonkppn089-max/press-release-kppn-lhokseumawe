@@ -1156,7 +1156,7 @@ if st.session_state.get("admin_ok"):
                         FILE_PPT.write_bytes(_f.getvalue())
                         st.cache_data.clear()
                         st.session_state["ak_idx"] = 0
-                        st.session_state["ak_loncat"] = 0
+                        st.session_state.pop("ak_loncat", None)   # kunci widget: tidak boleh diisi setelah widget tampil; dihapus supaya mengikuti ak_idx
                         st.rerun()
             st.markdown("**Atau unggah slide berupa gambar JPG**")
             st.caption("Pilih beberapa gambar sekaligus. Urutan slide mengikuti nama berkas (1.jpg, 2.jpg, 3.jpg ...). "
@@ -1186,7 +1186,7 @@ if st.session_state.get("admin_ok"):
                                 (DIR_SLIDE / f"{_i:03d}_{_nm}").write_bytes(_isi)
                             st.cache_data.clear()
                             st.session_state["ak_idx"] = 0
-                            st.session_state["ak_loncat"] = 0
+                            st.session_state.pop("ak_loncat", None)   # kunci widget: tidak boleh diisi setelah widget tampil; dihapus supaya mengikuti ak_idx
                             st.rerun()
             if daftar_slide_gambar() and st.button("Hapus slide gambar", key="ak_jpg_hapus"):
                 for _lama in daftar_slide_gambar():
