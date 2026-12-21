@@ -2428,7 +2428,7 @@ with tabel_col:
                 )
 
                 st.download_button(
-                    "CSV",
+                    "CSV (data mentah)",
                     data=csv_data,
                     file_name="Rincian_APBN_KPPN_Lhokseumawe.csv",
                     mime="text/csv",
@@ -2436,6 +2436,7 @@ with tabel_col:
                 )
 
             with unduh3:
+                st.caption("Tampilan rapi: pilih Excel atau PDF. CSV berisi data mentah (tanpa warna dan lebar kolom) untuk diolah lagi.")
                 try:
                     pdf_data = buat_pdf(tabel_display, _sub_topbar)
 
