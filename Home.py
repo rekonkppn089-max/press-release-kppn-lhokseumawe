@@ -441,89 +441,172 @@ def papan_foto_html(judul, sub, tagline=""):
     return banner
 
 
-@st.cache_data(show_spinner=False, max_entries=16)
-def buat_excel(df):
-    output = BytesIO()
+def _jenis_kolom(nama):
+    """'rp' untuk kolom rupiah, 'persen' untuk kolom capaian, selain itu 'teks'."""
+    n = str(nama).lower()
+    if "capaian" in n or "%" in n:
+        return "persen"
+    if "(rp" in n or n.startswith("sisa") or n.startswith("pagu") or n.startswith("realisasi"):
+        return "rp"
+    return "teks"
 
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def buat_excel(df, subjudul=""):
+    """Excel rapi: judul, header navy, angka berformat ribuan, lebar kolom pas, baris selang-seling."""
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.utils import get_column_letter
+
+    output = BytesIO()
     with pd.ExcelWriter(output, engine="openpyxl") as writer:
-        df.to_excel(
-            writer,
-            index=False,
-            sheet_name="Rincian APBN"
-        )
+        df.to_excel(writer, index=False, sheet_name="Rincian APBN", startrow=3)
+        ws = writer.sheets["Rincian APBN"]
+
+        navy, biru_muda, garis = "082F50", "F2F6FA", "DCE5ED"
+        tipis = Side(style="thin", color=garis)
+        batas = Border(left=tipis, right=tipis, top=tipis, bottom=tipis)
+        n_kol = max(len(df.columns), 1)
+
+        ws["A1"] = "Rincian Kinerja APBN"
+        ws["A1"].font = Font(name="Calibri", size=16, bold=True, color=navy)
+        ws["A2"] = (subjudul or "KPPN Lhokseumawe") + "  ·  Diunduh " + (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H.%M") + " WIB"
+        ws["A2"].font = Font(name="Calibri", size=10.5, color="52677B")
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=n_kol)
+        ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=n_kol)
+        ws.row_dimensions[1].height = 24
+
+        baris_header = 4
+        ws.row_dimensions[baris_header].height = 30
+        for k, nama in enumerate(df.columns, 1):
+            c = ws.cell(row=baris_header, column=k)
+            c.font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+            c.fill = PatternFill("solid", fgColor=navy)
+            c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            c.border = batas
+
+        for r in range(len(df)):
+            baris = baris_header + 1 + r
+            ws.row_dimensions[baris].height = 22
+            for k, nama in enumerate(df.columns, 1):
+                c = ws.cell(row=baris, column=k)
+                jenis = _jenis_kolom(nama)
+                c.font = Font(name="Calibri", size=11)
+                c.border = batas
+                if r % 2 == 1:
+                    c.fill = PatternFill("solid", fgColor=biru_muda)
+                if jenis == "rp":
+                    c.number_format = '#,##0'
+                    c.alignment = Alignment(horizontal="right", vertical="center")
+                elif jenis == "persen":
+                    c.number_format = '0.00"%"'
+                    c.alignment = Alignment(horizontal="right", vertical="center")
+                else:
+                    c.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+
+        for k, nama in enumerate(df.columns, 1):
+            jenis = _jenis_kolom(nama)
+            if jenis == "rp":
+                lebar = 22
+            elif jenis == "persen":
+                lebar = 14
+            else:
+                isi = [len(str(v)) for v in df.iloc[:, k - 1].tolist()] or [10]
+                lebar = min(max(max(isi) + 3, len(str(nama)) + 3, 18), 42)
+            ws.column_dimensions[get_column_letter(k)].width = lebar
+
+        ws.freeze_panes = ws.cell(row=baris_header + 1, column=1)
+        ws.sheet_view.showGridLines = False
+        ws.page_setup.orientation = "landscape"
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 0
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
 
     output.seek(0)
     return output.getvalue()
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
-def buat_pdf(df):
+def buat_pdf(df, subjudul=""):
     from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
     from reportlab.lib.pagesizes import landscape, A4
-    from reportlab.platypus import (
-        SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-    )
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
     from reportlab.lib.units import cm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
     output = BytesIO()
-
     dokumen = SimpleDocTemplate(
-        output,
-        pagesize=landscape(A4),
-        rightMargin=1.2 * cm,
-        leftMargin=1.2 * cm,
-        topMargin=1.2 * cm,
-        bottomMargin=1.2 * cm
+        output, pagesize=landscape(A4),
+        rightMargin=1.4 * cm, leftMargin=1.4 * cm, topMargin=1.3 * cm, bottomMargin=1.3 * cm,
+        title="Rincian Kinerja APBN - KPPN Lhokseumawe",
     )
+    dasar = getSampleStyleSheet()
+    gaya_judul = ParagraphStyle("j", parent=dasar["Title"], fontName="Helvetica-Bold", fontSize=16,
+                                textColor=colors.HexColor("#082F50"), alignment=TA_LEFT, spaceAfter=2)
+    gaya_sub = ParagraphStyle("s", parent=dasar["Normal"], fontName="Helvetica", fontSize=9.5,
+                              textColor=colors.HexColor("#52677B"))
+    gaya_head = ParagraphStyle("h", parent=dasar["Normal"], fontName="Helvetica-Bold", fontSize=8.5,
+                               textColor=colors.white, alignment=TA_CENTER, leading=10.5)
+    gaya_teks = ParagraphStyle("t", parent=dasar["Normal"], fontName="Helvetica", fontSize=8.5,
+                               textColor=colors.HexColor("#102A43"), alignment=TA_LEFT, leading=10.5)
+    gaya_angka = ParagraphStyle("a", parent=gaya_teks, alignment=TA_RIGHT)
 
-    styles = getSampleStyleSheet()
-    elemen = []
+    def fmt(v, jenis):
+        if pd.isna(v):
+            return "-"
+        if jenis == "rp":
+            try:
+                return f"{float(v):,.0f}".replace(",", ".")
+            except (TypeError, ValueError):
+                return str(v)
+        if jenis == "persen":
+            try:
+                return f"{float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") + "%"
+            except (TypeError, ValueError):
+                return str(v)
+        return str(v)
 
-    elemen.append(
-        Paragraph(
-            "TABEL RINCIAN KINERJA APBN",
-            styles["Title"]
-        )
-    )
-
-    elemen.append(
-        Paragraph(
-            "KPPN Lhokseumawe",
-            styles["Normal"]
-        )
-    )
-
-    elemen.append(Spacer(1, 15))
-
-    data = [list(df.columns)]
-
+    jenis_kol = [_jenis_kolom(c) for c in df.columns]
+    data = [[Paragraph(str(c), gaya_head) for c in df.columns]]
     for _, row in df.iterrows():
         data.append([
-            str(value) if pd.notna(value) else "-"
-            for value in row.tolist()
+            Paragraph(_esc_html(fmt(v, j)), gaya_teks if j == "teks" else gaya_angka)
+            for v, j in zip(row.tolist(), jenis_kol)
         ])
 
-    tabel_pdf = Table(data, repeatRows=1)
+    lebar_total = landscape(A4)[0] - 2.8 * cm
+    bobot = [2.6 if j == "teks" else (1.5 if j == "persen" else 2.3) for j in jenis_kol]
+    lebar_kol = [lebar_total * b / sum(bobot) for b in bobot]
 
+    tabel_pdf = Table(data, colWidths=lebar_kol, repeatRows=1)
     tabel_pdf.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#082F50")),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-        ("FONTSIZE", (0, 0), (-1, -1), 7),
         ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#DCE5ED")),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [
-            colors.white,
-            colors.HexColor("#F2F6FA")
-        ]),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F2F6FA")]),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 6),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+        ("LEFTPADDING", (0, 0), (-1, -1), 7),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 7),
     ]))
 
-    elemen.append(tabel_pdf)
-    dokumen.build(elemen)
+    waktu = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H.%M")
 
+    def kaki(canvas, doc):
+        canvas.saveState()
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(colors.HexColor("#52677B"))
+        canvas.drawString(1.4 * cm, 0.8 * cm, f"Dashboard Kinerja APBN - KPPN Lhokseumawe  |  Diunduh {waktu} WIB")
+        canvas.drawRightString(landscape(A4)[0] - 1.4 * cm, 0.8 * cm, f"Halaman {doc.page}")
+        canvas.restoreState()
+
+    elemen = [
+        Paragraph("Rincian Kinerja APBN", gaya_judul),
+        Paragraph(_esc_html(subjudul or "KPPN Lhokseumawe"), gaya_sub),
+        Spacer(1, 12),
+        tabel_pdf,
+    ]
+    dokumen.build(elemen, onFirstPage=kaki, onLaterPages=kaki)
     output.seek(0)
     return output.getvalue()
 
@@ -2316,7 +2399,7 @@ with tabel_col:
 
             with unduh1:
                 try:
-                    excel_data = buat_excel(netral_rumus(tabel_display))
+                    excel_data = buat_excel(netral_rumus(tabel_display), _sub_topbar)
 
                     st.download_button(
                         "Excel (.xlsx)",
@@ -2329,9 +2412,18 @@ with tabel_col:
                     st.warning(f"Excel tidak dapat dibuat: {e}" if sedang_admin() else "Unduhan Excel belum tersedia saat ini.")
 
             with unduh2:
-                csv_data = netral_rumus(tabel_display).to_csv(
+                _csv_df = netral_rumus(tabel_display).copy()
+                for _kc in _csv_df.columns:
+                    _jk = _jenis_kolom(_kc)
+                    if _jk == "rp":
+                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").round(0).astype("Int64")
+                    elif _jk == "persen":
+                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").round(2)
+                csv_data = _csv_df.to_csv(
                     index=False,
                     sep=";",
+                    decimal=",",
+                    float_format="%.2f",
                     encoding="utf-8-sig"
                 )
 
@@ -2345,7 +2437,7 @@ with tabel_col:
 
             with unduh3:
                 try:
-                    pdf_data = buat_pdf(tabel_display)
+                    pdf_data = buat_pdf(tabel_display, _sub_topbar)
 
                     st.download_button(
                         "PDF",
