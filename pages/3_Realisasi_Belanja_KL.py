@@ -5,7 +5,7 @@ import pandas as pd
 import streamlit as st
 from pathlib import Path
 
-from utils import tampilkan_header, get_data, parse_value, format_otomatis
+from utils import tampilkan_header, tampilkan_sidebar, get_data, parse_value, format_otomatis
 
 # =====================================================
 # 1. KONFIGURASI HALAMAN
@@ -412,121 +412,7 @@ html{scroll-behavior:smooth;}
 # =====================================================
 # 3. SIDEBAR
 # =====================================================
-with st.sidebar:
-
-    st.markdown("""
-    <style>[data-testid="stSidebarUserContent"]{padding-bottom:16px !important;}[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] [data-testid="stVerticalBlock"]{gap:clamp(.25rem,.7vh,.5rem);}[data-testid="stSidebarContent"]{overflow-x:hidden;}@media (min-width:769px){.stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{margin-top:-48px !important;}}@media (max-width:768px){[data-testid="stSidebarUserContent"]{margin-top:0 !important;padding-top:8px !important;}}</style>
-    """, unsafe_allow_html=True)
-    # Merek SIPANDA + logo (berdiri sendiri; tidak bergantung pada versi utils.py)
-    @st.cache_data(show_spinner=False)
-    def _logo_sipanda_b64(path_str):
-        try:
-            from PIL import Image
-            import io
-            im = Image.open(path_str).convert("RGBA")
-            rgb = Image.new("RGB", im.size, (255, 255, 255))
-            rgb.paste(im, mask=im.getchannel("A"))
-            kotak = Image.eval(rgb.convert("L"), lambda v: 255 if v < 245 else 0).getbbox()
-            if kotak:
-                im = im.crop(kotak)
-            buf = io.BytesIO()
-            im.save(buf, format="PNG", optimize=True)
-            return base64.b64encode(buf.getvalue()).decode()
-        except Exception:
-            return base64.b64encode(Path(path_str).read_bytes()).decode()
-
-    _lg = None
-    _akar_logo = Path(__file__).resolve().parent.parent
-    for _fd in (_akar_logo, _akar_logo / "logo", _akar_logo / "assets", _akar_logo / "data"):
-        try:
-            for _fl in (sorted(_fd.glob("*")) if _fd.is_dir() else []):
-                if _fl.is_file() and _fl.name.lower() in ("sipanda.png", "sipanda.jpg", "sipanda.jpeg", "sipanda.webp"):
-                    _lg = _logo_sipanda_b64(str(_fl))
-                    break
-        except Exception:
-            _lg = None
-        if _lg:
-            break
-    _img_logo = (
-        '<div style="flex:none;width:46px;height:46px;border-radius:11px;background:#FFFFFF;display:flex;'
-        'align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);">'
-        f'<img src="data:image/png;base64,{_lg}" alt="SIPANDA" style="width:34px;height:34px;object-fit:contain;display:block;"></div>'
-        if _lg else ""
-    )
-    st.markdown(
-        '<div style="padding:8px 2px 10px;display:flex;align-items:center;gap:12px;">' + _img_logo +
-        '<div style="min-width:0;">'
-        '<div style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.5px;line-height:1.25;">SIPANDA</div>'
-        '<div style="font-size:13px;font-weight:500;color:#A9C4DA;margin-top:4px;letter-spacing:.2px;">Dashboard Kinerja APBN</div>'
-        '</div></div>',
-        unsafe_allow_html=True
-    )
-
-    st.divider()
-    st.markdown("**NAVIGASI DASHBOARD**")
-
-    st.page_link("Home.py", label="Home")
-
-    MENU_NAV = [
-        ("Kinerja Pendapatan APBN", "pages/2_Kinerja_Pendapatan_APBN.py"),
-        ("Realisasi Belanja K/L", "pages/3_Realisasi_Belanja_KL.py"),
-        ("Capaian Penyaluran TKD", "pages/4_Capaian_Penyaluran_TKD.py"),
-        ("Realisasi Belanja Negara", "pages/5_Realisasi_Belanja_Negara.py"),
-        ("Penyaluran UMi & KUR", "pages/6_Penyaluran_Pembiayaan_UMi_KUR.py"),
-        ("Monitoring KOPDES dan MBG", "pages/7_Monitoring_KOPDES_dan_MBG.py"),
-        ("Digitalisasi Pembayaran", "pages/8_Capaian_Digitalisasi_Pembayaran.py"),
-        ("Press Release", "pages/9_Press_Release.py"),
-        ("Anti Korupsi", "pages/10_Anti_Korupsi.py"),
-    ]
-    HALAMAN_INI = "Realisasi Belanja K/L"
-
-    for _label, _page in MENU_NAV:
-        if _label == HALAMAN_INI:
-            # halaman aktif: kotak penanda seperti "Home" di halaman utama
-            st.markdown(f"""
-            <div style="background:#24577D;padding:9px 11px;border-radius:8px;color:white;
-                        font-size:13px;font-weight:750;margin:2px 0;">{_label}</div>
-            """, unsafe_allow_html=True)
-        else:
-            st.page_link(_page, label=_label)
-
-    st.divider()
-
-    # --- Akun admin (sama dengan Home; foto opsional: data/admin.png) ---
-    ADMIN_NAMA = "Administrator"
-    ADMIN_PERAN = "Admin Dashboard"
-    _foto = None
-    _akar = Path(__file__).resolve().parent.parent
-    for _folder in (_akar / "data", _akar / "assets", _akar):
-        for _ext, _mime in ((".png", "image/png"), (".jpg", "image/jpeg"), (".jpeg", "image/jpeg"), (".webp", "image/webp")):
-            _f = _folder / ("admin" + _ext)
-            if _foto is None and _f.is_file():
-                _foto = f"data:{_mime};base64," + base64.b64encode(_f.read_bytes()).decode()
-    _avatar = (
-        f'<img src="{_foto}" style="width:100%;height:100%;object-fit:cover;">'
-        if _foto else ADMIN_NAMA[:1].upper()
-    )
-    _kartu_admin = f"""
-    <div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:8px;
-                background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);">
-        <div style="width:36px;height:36px;border-radius:50%;flex:none;background:#1E5A86;color:#fff;
-                    font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;
-                    overflow:hidden;">{_avatar}</div>
-        <div>
-            <div style="font-size:13px;font-weight:600;color:#fff;line-height:1.25;">{ADMIN_NAMA}</div>
-            <div style="font-size:11px;color:rgba(255,255,255,.6);">{ADMIN_PERAN}</div>
-        </div>
-    </div>
-    """
-    st.markdown("""<style>
-    .st-key-kartu_admin{position:relative;}
-    .st-key-kartu_admin .stElementContainer:has([data-testid="stPageLink"]){position:absolute;inset:0;z-index:2;}
-    .st-key-kartu_admin [data-testid="stPageLink"],.st-key-kartu_admin [data-testid="stPageLink"] a{height:100%;width:100%;opacity:0;cursor:pointer;}
-    .st-key-kartu_admin:hover > div > .stElementContainer:first-child > div{filter:brightness(1.25);}
-    </style>""", unsafe_allow_html=True)
-    with st.container(key="kartu_admin"):
-        st.markdown(_kartu_admin, unsafe_allow_html=True)
-        st.page_link("pages/11_Admin_Unggah_Data.py", label="Akun admin")
+tampilkan_sidebar("Realisasi Belanja K/L")
 
 
 # =====================================================
