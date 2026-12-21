@@ -334,9 +334,13 @@ with st.sidebar:
     _lg = None
     _akar_logo = Path(__file__).resolve().parent.parent
     for _fd in (_akar_logo, _akar_logo / "logo", _akar_logo / "assets", _akar_logo / "data"):
-        for _nm in ("sipanda.png", "sipanda.jpg", "sipanda.jpeg", "sipanda.webp"):
-            _p = _fd / _nm
-            if _lg is None and _p.is_file():
+        # nama berkas dicocokkan tanpa membedakan huruf besar/kecil (SIPANDA.png di GitHub/Linux tetap ketemu)
+        try:
+            _isi_fd = sorted(_fd.iterdir()) if _fd.is_dir() else []
+        except OSError:
+            _isi_fd = []
+        for _p in _isi_fd:
+            if _lg is None and _p.is_file() and _p.name.lower() in ("sipanda.png", "sipanda.jpg", "sipanda.jpeg", "sipanda.webp"):
                 _lg = _logo_sipanda_b64(str(_p))
     _img_logo = (
         '<div style="flex:none;width:46px;height:46px;border-radius:11px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);">'
