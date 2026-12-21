@@ -1119,6 +1119,182 @@ html{scroll-behavior:smooth;}
 .splash-b::after{content:"";position:absolute;inset:0;border-radius:999px;background:linear-gradient(90deg,#1687C9,#F2C14E);transform-origin:left center;animation:isiBar 1.5s cubic-bezier(.22,.8,.3,1) both;}
 @media(max-width:560px){.splash-m{font-size:32px;letter-spacing:3px;}.splash-f{font-size:12px;}}
 @media (prefers-reduced-motion:reduce){.splash-s{display:none !important;}}
+
+
+/* ============================================================
+   PENYEMPURNAAN SIPANDA — OVERRIDE VISUAL
+   Logika data dan komponen Python tidak diubah.
+   ============================================================ */
+:root {
+  --navy: #082F50;
+  --teks: #102A43;
+  --teks2: #52677B;
+  --garis: #DCE5ED;
+  --latar: #F4F7FA;
+  --bayang: 0 2px 8px rgba(8,47,80,.055), 0 10px 24px rgba(8,47,80,.045);
+}
+
+/* Kanvas lebih bersih dan konsisten */
+.stApp {
+  background: #F4F7FA !important;
+  color: var(--teks) !important;
+}
+.block-container {
+  max-width: 1360px !important;
+  padding: 1.15rem 2rem 2.5rem !important;
+}
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] {
+  gap: 1rem !important;
+}
+
+/* Navigasi */
+.stApp section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg,#0B3A5C 0%,#082F50 58%,#061F35 100%) !important;
+}
+[data-testid="stSidebar"] a {
+  border-radius: 9px !important;
+  margin: 3px 8px !important;
+  transition: background .16s ease !important;
+}
+[data-testid="stSidebar"] a:hover {
+  background: rgba(255,255,255,.10) !important;
+}
+.nav-aktif {
+  background: #1687C9 !important;
+  box-shadow: none !important;
+}
+
+/* Banner: tetap berkarakter, tetapi tidak terlalu dramatis */
+.pf-papan {
+  height: 285px !important;
+  border-radius: 14px !important;
+  box-shadow: 0 8px 22px rgba(8,47,80,.13) !important;
+}
+.pf-papan::after {
+  background: linear-gradient(90deg,rgba(5,27,47,.10),rgba(5,27,47,.76)) !important;
+}
+.pf-judul {
+  font-size: clamp(25px,3.2vw,40px) !important;
+  letter-spacing: -.8px !important;
+}
+.pf-sub { font-size: 14px !important; }
+
+/* Filter dibuat ringan dan mudah dipindai */
+.stApp .st-key-topbar {
+  background: #FFFFFF !important;
+  border: 1px solid var(--garis) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--bayang) !important;
+  padding: 12px 16px !important;
+}
+
+/* Hero APBN: pertahankan warna biru, kurangi glow berulang */
+.stApp .st-key-hero {
+  border-radius: 15px !important;
+  box-shadow: 0 8px 22px rgba(8,47,80,.15) !important;
+  animation: none !important;
+}
+.stApp .st-key-hero .hs-main b {
+  -webkit-text-fill-color: #FFFFFF !important;
+  background: none !important;
+}
+.stApp .hs-box {
+  box-shadow: none !important;
+}
+.stApp .hs-bar > div {
+  box-shadow: none !important;
+}
+
+/* KPI: tinggi dan jarak lebih konsisten */
+.stApp .sum-card {
+  min-height: 174px;
+  border: 1px solid #E1E8EF !important;
+  border-radius: 13px !important;
+  box-shadow: 0 2px 9px rgba(8,47,80,.055) !important;
+  padding: 17px 18px !important;
+  transform: none !important;
+  animation: none !important;
+}
+.stApp .sum-card:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 5px 14px rgba(8,47,80,.09) !important;
+}
+.stApp .sum-card .sum-val {
+  font-size: clamp(19px,1.8vw,24px) !important;
+  background: none !important;
+  -webkit-text-fill-color: #082F50 !important;
+  overflow-wrap: anywhere;
+}
+.stApp .sum-card .sum-val small {
+  -webkit-text-fill-color: #52677B !important;
+}
+.stApp .sum-ic {
+  animation: none !important;
+}
+
+/* Grafik, tabel, dan detail tampil sebagai panel yang tenang */
+.stApp .st-key-panel_grafik,
+.stApp .st-key-panel_tabel,
+.stApp .st-key-panel_detail {
+  border: 1px solid var(--garis) !important;
+  border-radius: 13px !important;
+  box-shadow: var(--bayang) !important;
+  animation: none !important;
+}
+.section-title {
+  color: #082F50 !important;
+  font-size: 17px !important;
+  font-weight: 750 !important;
+  letter-spacing: -.25px !important;
+}
+.panel-title { font-size: 15px !important; }
+
+/* Kurangi animasi yang berulang agar halaman tidak terasa sibuk */
+.st-key-topbar,
+.hs-box,
+.hs-main,
+.hs-bar > div,
+.sum-bar > div,
+.section-title,
+.stApp .sum-card,
+.st-key-panel_grafik,
+.st-key-panel_tabel,
+.st-key-panel_detail,
+.total-strip,
+.dt-grid,
+.footer,
+.pf-papan {
+  animation: none !important;
+}
+.hs-bar::after { display: none !important; }
+
+/* Kontrol sentuh dan tampilan tablet */
+@media (max-width: 900px) {
+  .block-container { padding: .9rem 1rem 2rem !important; }
+  .pf-papan { height: 235px !important; }
+  .stApp .sum-card { min-height: 160px; }
+}
+@media (max-width: 560px) {
+  .block-container { padding: .65rem .7rem 1.5rem !important; }
+  .pf-papan { height: 185px !important; border-radius: 11px !important; }
+  .pf-teks { right: 14px !important; max-width: 78% !important; }
+  .pf-judul { font-size: 22px !important; }
+  .pf-sub { font-size: 12px !important; }
+  .stApp .sum-card { min-height: 145px; padding: 14px !important; }
+  .stApp .sum-card .sum-val { font-size: 19px !important; }
+  .stApp .st-key-topbar { padding: 9px !important; }
+}
+
+/* Hormati pengaturan aksesibilitas pengguna */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
+
 </style>
 """, unsafe_allow_html=True)
 

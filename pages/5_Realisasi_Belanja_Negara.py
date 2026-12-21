@@ -503,6 +503,14 @@ def desimal_id(v, desimal=2):
     return f"{abs(v):,.{desimal}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def rp_penuh(v):
+    """Rupiah penuh tanpa pembulatan, mis. Rp 5.273.095.197.417."""
+    if not isinstance(v, (int, float, np.integer, np.floating)) or pd.isna(v):
+        return "Rp 0"
+    n = int(round(float(v)))
+    return ("−" if n < 0 else "") + "Rp " + f"{abs(n):,}".replace(",", ".")
+
+
 def chip_rp(now, prev):
     """Selisih rupiah antara dua nilai; hijau bila naik."""
     if prev is None or pd.isna(now) or pd.isna(prev):
@@ -510,7 +518,7 @@ def chip_rp(now, prev):
     d = now - prev
     if abs(d) < 1:
         return '<span class="dl nol">▬ tetap</span>'
-    return f'<span class="dl {"up" if d > 0 else "dn"}">{"▲ +" if d > 0 else "▼ −"}{esc(format_otomatis(abs(d)))}</span>'
+    return f'<span class="dl {"up" if d > 0 else "dn"}">{"▲ +" if d > 0 else "▼ −"}{esc(rp_penuh(abs(d)))}</span>'
 
 
 def chip_pp(now, prev):
@@ -674,7 +682,7 @@ st.markdown(f"""
 # 7. EMPAT KOTAK ATAS
 # =====================================================
 if pd.notna(t_blokir) and t_blokir > 0:
-    ket_pagu = f"Pagu blokir {esc(format_otomatis(t_blokir))}"
+    ket_pagu = f"Pagu blokir {esc(rp_penuh(t_blokir))}"
 else:
     ket_pagu = f"{len(d) - (1 if adalah_total.any() else 0)} kategori belanja"
 
@@ -687,17 +695,17 @@ st.markdown(f"""
 <div class="kg">
   <div class="kk" style="--a:#5B4BB5">
     <div class="kk-t">Pagu</div>
-    <div class="kk-v">{esc(format_otomatis(t_pagu))}</div>
+    <div class="kk-v" style="font-size:16px !important;letter-spacing:-.3px !important">{esc(rp_penuh(t_pagu))}</div>
     <div class="kk-s">{ket_pagu}</div>{kd(chip_rp(t_pagu, p_pagu)) if ada_pb else ""}
   </div>
   <div class="kk" style="--a:#0F766E">
     <div class="kk-t">Realisasi</div>
-    <div class="kk-v">{esc(format_otomatis(t_real))}</div>
+    <div class="kk-v" style="font-size:16px !important;letter-spacing:-.3px !important">{esc(rp_penuh(t_real))}</div>
     <div class="kk-s">{persen_id(t_cap)} dari pagu</div>{kd(chip_rp(t_real, p_real)) if ada_pb else ""}
   </div>
   <div class="kk" style="--a:#B45309">
     <div class="kk-t">Sisa pagu</div>
-    <div class="kk-v">{esc(format_otomatis(t_sisa))}</div>
+    <div class="kk-v" style="font-size:16px !important;letter-spacing:-.3px !important">{esc(rp_penuh(t_sisa))}</div>
     <div class="kk-s">{persen_id(100 - t_cap) if t_pagu > 0 else "-"} dari pagu</div>{kd(chip_rp(t_sisa, p_sisa).replace("up", "TMP").replace("dn", "up").replace("TMP", "dn")) if ada_pb else ""}
   </div>
   <div class="kk" style="--a:#0B5394">
@@ -710,8 +718,8 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 if ada_pb:
-    poin = [f"Realisasi belanja negara <b>{'naik' if t_real >= p_real else 'turun'} {esc(format_otomatis(abs(t_real - p_real)))}</b> "
-            f"dibanding {esc(lab_pb)}, dari {esc(format_otomatis(p_real))} menjadi {esc(format_otomatis(t_real))}.",
+    poin = [f"Realisasi belanja negara <b>{'naik' if t_real >= p_real else 'turun'} {esc(rp_penuh(abs(t_real - p_real)))}</b> "
+            f"dibanding {esc(lab_pb)}, dari {esc(rp_penuh(p_real))} menjadi {esc(rp_penuh(t_real))}.",
             f"Tingkat realisasi terhadap pagu menjadi <b>{persen_id(t_cap)}</b> (sebelumnya {persen_id(p_cap)})."]
     m = d[~adalah_total].merge(dp[["nama", "capaian"]], on="nama", suffixes=("", "_p"))
     m = m.dropna(subset=["capaian", "capaian_p"])
@@ -743,9 +751,9 @@ for i, (_, r) in enumerate(d[~adalah_total].iterrows()):
         else:
             kecil = f'<div class="kt-p"><span>{esc(lab_pb)}: belum ada data</span></div>'
     kartu += (f'<div class="kt" style="--c:{w}"><div class="kt-n">{esc(r["nama"])}</div>'
-              f'<div class="kt-r"><span>Pagu</span><b>{esc(format_otomatis(r["pagu"]))}</b></div>'
-              f'<div class="kt-r"><span>Realisasi</span><b>{esc(format_otomatis(r["real"]))}</b></div>'
-              f'<div class="kt-r"><span>Sisa</span><b>{esc(format_otomatis(r["sisa"]))}</b></div>'
+              f'<div class="kt-r"><span>Pagu</span><b>{esc(rp_penuh(r["pagu"]))}</b></div>'
+              f'<div class="kt-r"><span>Realisasi</span><b>{esc(rp_penuh(r["real"]))}</b></div>'
+              f'<div class="kt-r"><span>Sisa</span><b>{esc(rp_penuh(r["sisa"]))}</b></div>'
               f'<div class="kt-s"><span>Capaian</span><b>{persen_id(r["capaian"])}</b></div>'
               f'<div class="kt-bar"><div style="width:{lebar:.1f}%"></div></div>{kecil}</div>')
 if kartu:
@@ -757,11 +765,11 @@ if kartu:
 isi = d[~adalah_total]
 st.markdown('<div class="sj">Porsi per kategori</div>', unsafe_allow_html=True)
 dn1 = ('<div class="dn-card"><div class="dn-h"><div><b>Porsi Pagu (per kategori)</b>'
-       f'<span class="s">Total pagu: {esc(format_otomatis(t_pagu))}</span></div>'
+       f'<span class="s">Total pagu: {esc(rp_penuh(t_pagu))}</span></div>'
        f'<span class="dn-badge">{len(isi)} kategori</span></div>'
        + donat(list(zip(isi["nama"], isi["pagu"])), format_otomatis(t_pagu), "total pagu") + '</div>') if not isi.empty else ""
 dn2 = ('<div class="dn-card"><div class="dn-h"><div><b>Porsi Realisasi (per kategori)</b>'
-       f'<span class="s">Total realisasi: {esc(format_otomatis(t_real))}</span></div>'
+       f'<span class="s">Total realisasi: {esc(rp_penuh(t_real))}</span></div>'
        f'<span class="dn-badge">{len(isi)} kategori</span></div>'
        + donat(list(zip(isi["nama"], isi["real"])), persen_id(t_cap), "dari pagu", palet=WARNA_DONAT_REAL) + '</div>') if not isi.empty else ""
 st.markdown(f'<div class="dn-wrap">{dn1}{dn2}</div>', unsafe_allow_html=True)
@@ -834,9 +842,9 @@ for _, r in d.iterrows():
     baris += (
         f'<tr{kelas}><td class="nm">{esc(r["nama"])}</td>'
         f'<td class="ds">{esc(penjelasan(r["nama"]))}</td>'
-        f'<td class="n">{esc(format_otomatis(r["pagu"]))}</td>'
-        f'<td class="n">{esc(format_otomatis(r["real"]))}</td>'
-        f'<td class="n">{esc(format_otomatis(r["sisa"]))}</td>'
+        f'<td class="n">{esc(rp_penuh(r["pagu"]))}</td>'
+        f'<td class="n">{esc(rp_penuh(r["real"]))}</td>'
+        f'<td class="n">{esc(rp_penuh(r["sisa"]))}</td>'
         f'<td class="n"><div class="cp"><span class="cp-t"><div style="width:{lebar:.1f}%"></div></span>'
         f'{persen_id(r["capaian"])}</div></td>')
     if ada_pb:

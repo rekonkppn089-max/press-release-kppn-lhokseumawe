@@ -1652,8 +1652,38 @@ st.markdown("""
 # =====================================================
 # 5. STATUS SEMUA DATA
 # =====================================================
+def _toast(pesan):
+    """Notifikasi pop-up singkat di pojok layar (tetap jalan bila versi Streamlit tidak mendukung ikon Material)."""
+    try:
+        st.toast(pesan, icon=":material/check_circle:")
+    except Exception:
+        try:
+            st.toast(pesan)
+        except Exception:
+            pass
+
+
+_notif = st.session_state.pop("notif_sukses", None)
+if _notif:
+    _toast("Data berhasil diunggah dan sudah dipakai dashboard.")
+    _baris_n = "".join(
+        f'<tr><td class="nm">{esc(n)}</td><td>{j:,}</td><td>{("+" + format(t, ",")) if t > 0 else "0"}</td></tr>'.replace(",", ".")
+        for n, j, t in _notif["rincian"])
+    st.markdown(
+        '<div style="background:#E9F8EF;border:1px solid #BFE6CD;border-left:5px solid #1E9E55;border-radius:10px;padding:14px 18px;">'
+        '<div style="font-size:16px;font-weight:700;color:#0F6B38;">Data berhasil diunggah</div>'
+        f'<div style="font-size:12.5px;color:#2F6B4A;margin-top:3px;">{esc(_notif["waktu"])} WIB · periode {esc(_notif["periode"])} · '
+        f'{esc(_notif["mode"])} · berkas {esc(_notif["berkas"])}</div>'
+        '<div style="font-size:12.5px;color:#2F6B4A;margin-top:2px;">Dashboard sudah memakai data ini. Muat ulang halaman dashboard bila masih menampilkan angka lama.</div>'
+        '</div>', unsafe_allow_html=True)
+    st.markdown('<div class="rt-wrap" style="margin-top:10px"><table class="rt"><thead><tr><th>Data tersimpan</th><th>Total baris</th><th>Baris baru</th></tr></thead>'
+                f'<tbody>{_baris_n}</tbody></table></div>', unsafe_allow_html=True)
 if st.session_state.get("pesan_admin"):
-    st.success(st.session_state.pop("pesan_admin"))
+    _pesan_a = st.session_state.pop("pesan_admin")
+    if not _notif:
+        _toast(_pesan_a)
+    if not _notif:
+        st.success(_pesan_a)
 
 st.markdown('<div class="sj">Sumber data saat ini</div>', unsafe_allow_html=True)
 baris = ""
@@ -1843,13 +1873,18 @@ if berkas is not None:
 
                 if paket and st.button(f"Simpan {len(paket)} data dan pakai di dashboard", type="primary", key="adm_simpan"):
                     try:
-                        ringkas = []
+                        ringkas, _rincian = [], []
                         for key, hasil, tambah in paket:
                             simpan_unggahan(key, hasil)      # Supabase bila aktif, selain itu file lokal
                             catat_riwayat(key, "Tambahkan data" if mode.startswith("Tambahkan") else "Ganti seluruh data",
                                           len(hasil), f"{tambah} baris baru; berkas {_aman_log(berkas.name)}")
                             ringkas.append(f"{sheet_ke_label[key]} ({len(hasil)} baris)")
+                            _rincian.append((sheet_ke_label[key], len(hasil), int(tambah)))
                         st.cache_data.clear()
+                        st.session_state["notif_sukses"] = {
+                            "waktu": (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H:%M"),
+                            "periode": f"{bl_pilih} {int(th_pilih)}", "mode": mode,
+                            "berkas": _aman_log(berkas.name), "rincian": _rincian}
                         st.session_state["pesan_admin"] = "Tersimpan: " + "; ".join(ringkas) + ". Dashboard sudah memakai data ini."
                         st.rerun()
                     except Exception as e:
