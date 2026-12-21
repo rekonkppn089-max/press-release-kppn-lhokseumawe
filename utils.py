@@ -710,6 +710,15 @@ SIDEBAR_CSS = """
 
 SIDEBAR_PREMIUM_CSS = """
 <style>
+/* HP: kartu akun admin menempel di dasar panel menu */
+@media (max-width:768px){
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarContent"]{display:flex !important;flex-direction:column !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div{flex:1 1 auto !important;display:flex !important;flex-direction:column !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > [data-testid="stVerticalBlock"]{flex:1 1 auto !important;}
+  .stApp section[data-testid="stSidebar"] [data-testid="stLayoutWrapper"]:has(> .st-key-kartu_admin){margin-top:auto !important;margin-bottom:12px;}
+  .stApp section[data-testid="stSidebar"] .st-key-kartu_admin{margin-top:auto !important;}
+}
 /* Blok <style> yang tidak berisi tampilan tetap memakan jarak antarelemen; disembunyikan supaya judul halaman tidak turun jauh. Gayanya tetap berlaku. */
 [data-testid="stMainBlockContainer"] .stElementContainer:has([data-testid="stMarkdownContainer"] > style:only-child){display:none !important;}
 /* =====================================================================
