@@ -873,6 +873,7 @@ table.rt th,table.tb th,table.rk th{font-size:12px !important;letter-spacing:.6p
 .stApp section[data-testid="stSidebar"] a p,.stApp section[data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){
   font-size:14px !important;font-weight:500 !important;color:#D4E3F0 !important;line-height:1.35 !important;}
 .stApp section[data-testid="stSidebar"] p strong{font-size:12px !important;letter-spacing:1.2px !important;opacity:1 !important;color:#9CBAD3 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#D4E3F0 !important;font-size:13.5px !important;font-weight:500 !important;}
 .stApp section[data-testid="stSidebar"] .nav-aktif{font-size:14px !important;}
 @media (min-width:769px){
   .stApp section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{margin-top:-100px !important;}
@@ -1005,8 +1006,30 @@ def periksa_sesi_admin():
         st.session_state["admin_terakhir"] = skrg
 
 
+SIDEBAR_TERANG_CSS = """
+<style>
+.stApp section[data-testid="stSidebar"]{
+  background:linear-gradient(180deg,#FFFFFF 0%,#EEF4FA 55%,#E3EDF7 100%) !important;
+  border-right:1px solid rgba(11,64,112,.14) !important;box-shadow:6px 0 28px -16px rgba(11,64,112,.30) !important;}
+.stApp section[data-testid="stSidebar"] .sb-nama{color:#0B4070 !important;}
+.stApp section[data-testid="stSidebar"] .sb-sub{color:#4B6A85 !important;}
+.stApp section[data-testid="stSidebar"] p strong{color:#9A6A0C !important;}
+.stApp section[data-testid="stSidebar"] p strong::before{background:#C58A12;}
+.stApp section[data-testid="stSidebar"] a p,.stApp section[data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){color:#1B3A57 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover p{color:#0B4070 !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a:hover{background:rgba(11,64,112,.08) !important;border-color:rgba(11,64,112,.12) !important;box-shadow:0 6px 16px -12px rgba(11,64,112,.5) !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a > span:first-child{background:rgba(11,64,112,.08) !important;color:#1E5A86 !important;}
+.stApp section[data-testid="stSidebar"] .ak-kartu{background:rgba(11,64,112,.07) !important;border-color:rgba(11,64,112,.16) !important;}
+.stApp section[data-testid="stSidebar"] .ak-nama{color:#0B4070 !important;}
+.stApp section[data-testid="stSidebar"] .ak-no{color:#4B6A85 !important;}
+.stApp section[data-testid="stSidebar"] .ak-ok{color:#0F7B4A !important;}
+.stApp section[data-testid="stSidebar"] hr{background:linear-gradient(90deg,transparent,rgba(197,138,18,.6),transparent) !important;}
+.stApp section[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#1B3A57 !important;}
+</style>
+"""
+
 @st.cache_data(show_spinner=False)
-def _css_foto_sidebar(path_str, waktu_ubah):
+def _css_foto_sidebar(path_str, waktu_ubah, terang=False):
     """Foto KPPN sebagai latar menu samping (dipotong tegak, dikecilkan, ditimpa lapisan navy supaya tulisan tetap terbaca)."""
     try:
         from PIL import Image, ImageOps
@@ -1022,19 +1045,22 @@ def _css_foto_sidebar(path_str, waktu_ubah):
         uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
     except Exception:
         return ""
-    return ("<style>.stApp section[data-testid=\"stSidebar\"]{background:"
-            "linear-gradient(180deg,rgba(11,64,112,.78) 0%,rgba(8,47,80,.86) 45%,rgba(5,30,54,.94) 100%),"
+    if terang:
+        lapis = "linear-gradient(180deg,rgba(255,255,255,.80) 0%,rgba(243,248,253,.88) 45%,rgba(232,241,250,.95) 100%)"
+    else:
+        lapis = "linear-gradient(180deg,rgba(11,64,112,.78) 0%,rgba(8,47,80,.86) 45%,rgba(5,30,54,.94) 100%)"
+    return ("<style>.stApp section[data-testid=\"stSidebar\"]{background:" + lapis + ","
             "url(" + uri + ") center top/cover no-repeat !important;}</style>")
 
 
-def _foto_sidebar():
+def _foto_sidebar(terang=False):
     akar = Path(__file__).resolve().parent
     for folder in (akar / "data" / "foto_kppn", akar / "foto_kppn", akar / "assets" / "foto_kppn", akar / "data" / "foto"):
         try:
             if folder.is_dir():
                 for f in sorted(folder.iterdir(), key=lambda x: x.name.lower()):
                     if f.is_file() and f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
-                        return _css_foto_sidebar(str(f), f.stat().st_mtime)
+                        return _css_foto_sidebar(str(f), f.stat().st_mtime, terang)
         except OSError:
             continue
     return ""
@@ -1047,9 +1073,12 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
-    _fs = _foto_sidebar()
+    _terang = bool(st.session_state.get("sb_mode_terang", False))
+    _fs = _foto_sidebar(_terang)
     if _fs:
         st.markdown(_fs, unsafe_allow_html=True)
+    if _terang:
+        st.markdown(SIDEBAR_TERANG_CSS, unsafe_allow_html=True)
     def kotak_aktif_html(label):
         ik = IKON_NAV.get(label)
         ikon_html = ('<span class="nav-ikon">%s</span>' % ik) if ik else ""
@@ -1070,6 +1099,10 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
                 _tautan_halaman(page, label, IKON_NAV.get(label))
 
         st.divider()
+
+        def _ganti_mode():
+            st.session_state["sb_mode_terang"] = bool(st.session_state.get("sb_mode_terang_w", False))
+        st.toggle("Mode terang", value=_terang, key="sb_mode_terang_w", on_change=_ganti_mode)
 
         # Kartu admin (foto opsional: data/admin.png, admin.jpg, admin.webp)
         if st.session_state.get("admin_ok") and st.session_state.get("admin_nama"):
