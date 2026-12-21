@@ -170,6 +170,9 @@ html{scroll-behavior:smooth;}
 .stApp .dn-card{transition:transform .18s ease;}
 .stApp .kk::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--a) 0%,var(--a) 38%,rgba(255,255,255,0) 100%);}
 .stApp .kt::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:linear-gradient(90deg,var(--c) 0%,var(--c) 38%,rgba(255,255,255,0) 100%);}
+/* angka rupiah penuh di kotak atas: ukuran menyesuaikan lebar kotak dan boleh turun baris, tidak terpotong */
+.stApp .kg .kk-v{font-size:clamp(13px,1.25vw,16px) !important;letter-spacing:-.4px !important;white-space:normal !important;overflow-wrap:anywhere;line-height:1.3;}
+.stApp .kg .kk:nth-child(4) .kk-v{font-size:26px !important;white-space:nowrap !important;}
 .stApp .kk-v{background:linear-gradient(180deg,#082F50 25%,#1687C9 150%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
 .stApp .kk-bar,.stApp .kt-bar,.stApp .cp-t{box-shadow:inset 0 1px 2px rgba(15,42,67,.08);}
 .stApp .kk-bar>div{background:linear-gradient(90deg,var(--a) 0%,color-mix(in srgb,var(--a) 62%,#ffffff) 100%) !important;}
