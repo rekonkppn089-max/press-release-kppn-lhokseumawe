@@ -1142,6 +1142,8 @@ html{scroll-behavior:smooth;}
 .stApp .sum-val{font-size:25px !important;font-weight:700 !important;line-height:1.15;letter-spacing:-.6px !important;margin:14px 0 8px !important;}
 .stApp .sum-card .sum-val{font-size:clamp(15px,1.45vw,20px) !important;white-space:nowrap;letter-spacing:-.4px !important;}
 .stApp .sum-sub{overflow-wrap:anywhere;}
+.stApp .total-strip{grid-template-columns:repeat(auto-fit,minmax(185px,1fr)) !important;}
+.stApp .total-strip b{white-space:nowrap !important;overflow-wrap:normal !important;font-size:14px !important;}
 .stApp .hs-box b{font-size:clamp(14px,1.4vw,19px) !important;letter-spacing:-.6px !important;}
 .stApp .sum-val small{font-size:11.5px;margin-left:8px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;}
 .stApp .sum-sub{font-size:13px;line-height:1.55;color:#5B6F82;min-height:40px;}
@@ -1620,7 +1622,7 @@ if st.session_state.get("mode_tv"):
 .stApp .sum-sub,.stApp .sum-pct,.stApp .sum-dlt{font-size:15px !important;}
 .stApp .panel-title{font-size:21px !important;}
 .stApp .panel-subtitle{font-size:15px !important;}
-.stApp .total-strip b{font-size:18px !important;}
+.stApp .total-strip b{font-size:clamp(13px,1.3vw,18px) !important;}
 .stApp .total-strip span{font-size:13px !important;}
 .stApp .pf-papan{height:300px !important;}
 .stApp .pf-judul{font-size:clamp(34px,3.6vw,56px) !important;}
@@ -2565,15 +2567,13 @@ with tabel_col:
             ].copy()
 
             tampil = tabel_interaktif.drop(columns=["_id_asli"]).copy()
-            _mk = float(tampil[["Pagu (Rp)", "Realisasi (Rp)"]].abs().max().max()) if len(tampil) else 0
-            sat_t, bagi_t = ("T", 1e12) if _mk >= 1e12 else (("M", 1e9) if _mk >= 1e9 else ("Jt", 1e6))
             for kol_rp in ["Pagu (Rp)", "Realisasi (Rp)", "Sisa Anggaran"]:
                 if kol_rp in tampil.columns:
-                    tampil[kol_rp] = tampil[kol_rp] / bagi_t
+                    tampil[kol_rp] = tampil[kol_rp].map(rupiah_penuh)
             tampil = tampil.rename(columns={
-                "Pagu (Rp)": f"Pagu (Rp {sat_t})",
-                "Realisasi (Rp)": f"Realisasi (Rp {sat_t})",
-                "Sisa Anggaran": f"Sisa (Rp {sat_t})",
+                "Pagu (Rp)": "Pagu (Rp)",
+                "Realisasi (Rp)": "Realisasi (Rp)",
+                "Sisa Anggaran": "Sisa (Rp)",
             })
 
             hasil_pilihan = st.dataframe(
@@ -2584,13 +2584,13 @@ with tabel_col:
                 on_select="rerun",
                 selection_mode="single-row",
                 column_config={
-                    f"Pagu (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=88),
-                    f"Realisasi (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=118),
-                    f"Sisa (Rp {sat_t})": st.column_config.NumberColumn(format="%.2f", width=82),
+                    "Pagu (Rp)": st.column_config.TextColumn(width=150),
+                    "Realisasi (Rp)": st.column_config.TextColumn(width=150),
+                    "Sisa (Rp)": st.column_config.TextColumn(width=150),
                     "Capaian (%)": st.column_config.ProgressColumn("Capaian", format="%.1f%%", min_value=0, max_value=100, width=128),
                 }
             )
-            st.caption(f"Nilai pada tabel dalam Rp {sat_t} ({ {'T': 'triliun', 'M': 'miliar', 'Jt': 'juta'}[sat_t] }). File unduhan memuat angka penuh.")
+            st.caption("Nilai pada tabel ditulis penuh dalam rupiah.")
 
             # Total keseluruhan
             # Baris "Belanja Negara" sudah memuat K/L + TKD; bila ada, hanya baris itu yang dijumlahkan (tanpa hitung ganda)
