@@ -1140,6 +1140,9 @@ html{scroll-behavior:smooth;}
 .stApp .sum-card{min-height:174px;padding:20px 22px 18px !important;}
 .stApp .sum-card .sum-top{font-size:11.5px;font-weight:700;letter-spacing:1px;color:#5B6F82;}
 .stApp .sum-val{font-size:25px !important;font-weight:700 !important;line-height:1.15;letter-spacing:-.6px !important;margin:14px 0 8px !important;}
+.stApp .sum-card .sum-val{font-size:clamp(15px,1.45vw,20px) !important;white-space:nowrap;letter-spacing:-.4px !important;}
+.stApp .sum-sub{overflow-wrap:anywhere;}
+.stApp .hs-box b{font-size:clamp(14px,1.4vw,19px) !important;letter-spacing:-.6px !important;}
 .stApp .sum-val small{font-size:11.5px;margin-left:8px;letter-spacing:.5px;text-transform:uppercase;font-weight:700;}
 .stApp .sum-sub{font-size:13px;line-height:1.55;color:#5B6F82;min-height:40px;}
 .stApp .sum-card .sum-bar{margin-top:14px;}
@@ -1314,7 +1317,9 @@ html{scroll-behavior:smooth;}
   box-shadow: 0 5px 14px rgba(8,47,80,.09) !important;
 }
 .stApp .sum-card .sum-val {
-  font-size: clamp(19px,1.8vw,24px) !important;
+  font-size: clamp(13px,1.2vw,17px) !important;
+  white-space: nowrap !important;
+  letter-spacing: -.5px !important;
   background: none !important;
   -webkit-text-fill-color: #082F50 !important;
   overflow-wrap: anywhere;
@@ -1375,7 +1380,7 @@ html{scroll-behavior:smooth;}
   .pf-judul { font-size: 22px !important; }
   .pf-sub { font-size: 12px !important; }
   .stApp .sum-card { min-height: 145px; padding: 14px !important; }
-  .stApp .sum-card .sum-val { font-size: 19px !important; }
+  .stApp .sum-card .sum-val { font-size: 15px !important; white-space: normal !important; }
   .stApp .st-key-topbar { padding: 9px !important; }
 }
 
@@ -1399,6 +1404,37 @@ html{scroll-behavior:smooth;}
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* ===== Penyempurnaan v4: angka pagu penuh, data per, aksi cepat, cetak, filter ===== */
+.stApp .hs-main b{font-size:clamp(24px,2.7vw,34px) !important;letter-spacing:-.8px !important;white-space:nowrap;}
+.stApp .hs-main i.hs-ringkas{font-style:normal;font-size:13px;color:#9DB6D6;margin-top:-2px;}
+.stApp .hs-foot.hs-foot2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 18px;}
+.stApp .hs-foot2 .dp{font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,Consolas,monospace;font-size:12px;color:#9DB6D6;letter-spacing:.1px;}
+.stApp .hs-foot2 .dp::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#34D399;margin-right:8px;vertical-align:1px;}
+.stApp .hs-foot2 .bl{color:#C9DAF0;}
+@media(max-width:1000px){.stApp .hs-main b{white-space:normal;overflow-wrap:anywhere;}}
+/* baris aksi cepat: Mode TV dan Cetak */
+.stApp .st-key-aksi_cepat{margin:-4px 0 -2px;}
+.stApp .st-key-aksi_cepat [data-testid="stHorizontalBlock"]{align-items:center;justify-content:flex-end;gap:10px !important;}
+.stApp .st-key-aksi_cepat [data-testid="stToggle"] label p{font-size:13.5px;font-weight:700;color:#0B3A5C;white-space:nowrap;}
+.stApp .st-key-aksi_cepat .st-key-mode_tv{background:#fff;border:1px solid #DCE5ED;border-radius:10px;padding:5px 12px;min-height:38px;display:flex;align-items:center;box-shadow:0 1px 2px rgba(8,47,80,.05);}
+/* filter: satu kartu, tinggi seragam, kontrol bergaya sama */
+.stApp .st-key-topbar{border-radius:14px !important;border:1px solid #DCE5ED !important;box-shadow:0 2px 9px rgba(8,47,80,.055) !important;}
+.stApp .st-key-topbar [data-baseweb="select"]>div{min-height:42px !important;background:#FFFFFF !important;border:1px solid #D5DFE9 !important;font-weight:600;color:#0B3A5C;}
+.stApp .st-key-topbar [data-baseweb="select"]>div:hover{border-color:#1687C9 !important;}
+.stApp .st-key-topbar button[kind="secondary"]{min-height:42px !important;}
+.stApp .st-key-topbar .tb-live-wrap{min-height:42px;}
+@media(max-width:768px){.stApp .st-key-aksi_cepat{display:none !important;}}
+/* cetak: hanya isi dasbor, warna tetap, tanpa animasi */
+@media print{
+  @page{size:A4 landscape;margin:10mm;}
+  [data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stSidebarCollapseButton"],header[data-testid="stHeader"],
+  .st-key-aksi_cepat,.st-key-topbar,[data-testid="stDownloadButton"],[data-testid="stPopover"],.splash-s,.muat-lapis{display:none !important;}
+  .stApp,.stApp *{-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important;animation:none !important;transition:none !important;}
+  .stApp{background:#fff !important;}
+  .block-container{max-width:100% !important;padding:0 !important;}
+  .st-key-hero,.sum-card,.st-key-panel_grafik,.st-key-panel_tabel,.pf-papan{break-inside:avoid;page-break-inside:avoid;}
 }
 
 </style>
@@ -1502,6 +1538,7 @@ _terakhir = max(_waktu_ok) if _waktu_ok else None
 _jam = _terakhir.strftime("%H.%M") if _terakhir else "-"
 _tgl = _terakhir.strftime("%d/%m/%Y") if _terakhir else "-"
 _gagal = [n for n, x in zip(_sheet_home, _info) if x["waktu"] is None]
+_teks_data_per = (f"{_terakhir.day} {BULAN[_terakhir.month - 1]} {_terakhir.year} pukul {_jam}" if _terakhir else "-")
 st.session_state["_waktu_halaman"] = _terakhir
 _badge = (
     f'<span class="tb-live" title="Sumber data: {_teks_sumber}. Terakhir berhasil diambil {_tgl} {_jam} WIB'
@@ -1551,6 +1588,44 @@ if _fragmen is not None:
     except TypeError:
         pass   # Streamlit lama tanpa run_every: lencana tampil statis
 
+
+# Aksi cepat: Mode TV (tanpa menu samping, huruf besar) dan Cetak
+_aksi = st.container(key="aksi_cepat")
+with _aksi:
+    _a0, _a1, _a2 = st.columns([6, 1.25, 1.0], gap="small")
+    with _a1:
+        mode_tv = st.toggle("Mode TV", key="mode_tv", help="Sembunyikan menu samping dan perbesar tampilan untuk layar ruang rapat.")
+    with _a2:
+        import streamlit.components.v1 as _komp
+        _komp.html(
+            '<style>body{margin:0}</style><button onclick="try{window.parent.print()}catch(e){window.print()}" '
+            'style="width:100%;height:38px;margin:2px 0;border:1px solid #DCE5ED;border-radius:10px;background:#fff;color:#0B3A5C;'
+            'font:700 13.5px Inter,Segoe UI,Arial,sans-serif;cursor:pointer;box-shadow:0 1px 2px rgba(8,47,80,.05)">'
+            '&#128438;&nbsp;Cetak</button>', height=46)
+
+if st.session_state.get("mode_tv"):
+    st.markdown("""<style>
+[data-testid="stSidebar"],[data-testid="stSidebarCollapsedControl"],[data-testid="stExpandSidebarButton"]{display:none !important;}
+.stApp .block-container{max-width:100% !important;padding-left:3rem !important;padding-right:3rem !important;}
+.stApp .hs-main b{font-size:clamp(34px,4vw,62px) !important;}
+.stApp .hs-main span,.stApp .hs-box span{font-size:16px !important;}
+.stApp .hs-box b{font-size:clamp(20px,2.1vw,32px) !important;}
+.stApp .hs-box i,.stApp .hs-cap,.stApp .hs-foot,.stApp .hs-foot2 .dp,.stApp .hs-main i.hs-ringkas{font-size:16px !important;}
+.stApp .hs-bar{height:14px !important;}
+.stApp .hs-top{grid-template-columns:1fr 1fr !important;}
+.stApp .hs-main{grid-column:1 / -1 !important;}
+.stApp .section-title{font-size:26px !important;}
+.stApp .sum-card .sum-top{font-size:14px !important;}
+.stApp .sum-card .sum-val{font-size:clamp(18px,1.8vw,28px) !important;}
+.stApp .sum-sub,.stApp .sum-pct,.stApp .sum-dlt{font-size:15px !important;}
+.stApp .panel-title{font-size:21px !important;}
+.stApp .panel-subtitle{font-size:15px !important;}
+.stApp .total-strip b{font-size:18px !important;}
+.stApp .total-strip span{font-size:13px !important;}
+.stApp .pf-papan{height:300px !important;}
+.stApp .pf-judul{font-size:clamp(34px,3.6vw,56px) !important;}
+.stApp .pf-sub{font-size:20px !important;}
+</style>""", unsafe_allow_html=True)
 
 # Banner foto KPPN di puncak halaman (muncul bila folder data/foto_kppn berisi foto)
 TAGLINE_BANNER = "Pantauan terpadu pendapatan, belanja, dan transfer ke daerah"   # ubah teks tagline di sini
@@ -1801,25 +1876,31 @@ with st.container(key="hero"):
     # Rincian "K/L ... · TKD ..." dihapus dari kartu ringkasan (catatan reviewer).
     baris_rincian = ""
 
-    foot_blokir = ""
+    _bl_txt = ""
     if pd.notna(total_blokir):
         persen_blokir = hitung_persentase(total_blokir, total_target)
-        foot_blokir = (
-            '<div class="hs-foot">Pagu blokir '
-            f'<b title="{rupiah_penuh(total_blokir)}">{format_rupiah(total_blokir)}</b>'
-            f' ({persen_id(persen_blokir)} dari pagu)</div>'
+        _bl_txt = (
+            'Pagu blokir '
+            f'<b title="{format_rupiah(total_blokir)}">{rupiah_penuh(total_blokir)}</b>'
+            f' ({persen_id(persen_blokir)} dari pagu)'
         )
+    _dp_txt = f"Data per {_teks_data_per} WIB" if _data_ok else "Data belum berhasil diambil"
+    foot_blokir = (
+        f'<div class="hs-foot hs-foot2"><span class="bl">{_bl_txt}</span>'
+        f'<span class="dp">{_dp_txt}</span></div>'
+    )
 
     html_hero = f"""
 <div class="hs">
 <div class="hs-top">
 <div class="hs-main">
 <span>Total pagu · {SCOPE_LABEL[cakupan]}</span>
-<b title="{rupiah_penuh(total_target)}">{format_rupiah(total_target)}</b>
+<b title="{format_rupiah(total_target)}">{rupiah_penuh(total_target)}</b>
+<i class="hs-ringkas">≈ {format_rupiah(total_target)}</i>
 {baris_rincian}
 </div>
-<div class="hs-box r"><span>Realisasi</span><b title="{rupiah_penuh(total_realisasi)}">{format_rupiah(total_realisasi)}</b><i>{persen_id(capaian)} dari pagu</i></div>
-<div class="hs-box s"><span>Sisa pagu</span><b title="{rupiah_penuh(total_sisa)}">{format_rupiah(total_sisa)}</b><i>{persen_id(sisa_persen)} dari pagu</i></div>
+<div class="hs-box r"><span>Realisasi</span><b title="{format_rupiah(total_realisasi)}">{rupiah_penuh(total_realisasi)}</b><i>{persen_id(capaian)} dari pagu</i></div>
+<div class="hs-box s"><span>Sisa pagu</span><b title="{format_rupiah(total_sisa)}">{rupiah_penuh(total_sisa)}</b><i>{persen_id(sisa_persen)} dari pagu</i></div>
 </div>
 <div class="hs-cap"><span class="a">Capaian realisasi<b>{persen_id(capaian)}</b></span><span class="b">Sisa anggaran<b>{persen_id(sisa_persen)}</b></span></div>
 <div class="hs-bar{' kosong' if pd.isna(capaian) else ''}"><div style="width:{lebar_biru:.2f}%"></div></div>
@@ -2128,10 +2209,10 @@ r1, r2, r3, r4 = st.columns(4, gap="medium")
 with r1:
     kartu_ringkas(
         "c1", ikon_kartu("pendapatan"), "PENDAPATAN APBN",
-        format_rupiah(total_pend),
+        rupiah_penuh(total_pend),
         (
-            f"Perpajakan {format_rupiah(pajak_pend)} · "
-            f"PNBP {format_rupiah(pnbp_pend)}"
+            f"Perpajakan {rupiah_penuh(pajak_pend)} · "
+            f"PNBP {rupiah_penuh(pnbp_pend)}"
         )
         if pd.notna(pajak_pend) else "Belum terbaca: periksa kolom kategori dan anggaran (Rp)",
         porsi_pajak,
@@ -2145,8 +2226,8 @@ with r1:
 with r2:
     kartu_ringkas(
         "c2", ikon_kartu("belanja"), "BELANJA NEGARA",
-        format_rupiah(bn_realisasi),
-        f"Pagu {format_rupiah(bn_target)}"
+        rupiah_penuh(bn_realisasi),
+        f"Pagu {rupiah_penuh(bn_target)}"
         if pd.notna(bn_target) else "Sheet belanja belum terbaca",
         bn_capaian,
         tren=tren_belanja
@@ -2155,8 +2236,8 @@ with r2:
 with r3:
     kartu_ringkas(
         "c3", ikon_kartu("tkd"), "PENYALURAN TKD",
-        format_rupiah(real_tkd),
-        f"Pagu {format_rupiah(target_tkd)}"
+        rupiah_penuh(real_tkd),
+        f"Pagu {rupiah_penuh(target_tkd)}"
         if pd.notna(target_tkd) else "Sheet TKD belum terbaca",
         persen_tkd,
         tren=tren_tkd
@@ -2257,6 +2338,28 @@ with grafik_col:
                     )
 
                 st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+
+                # Donut capaian untuk cakupan yang dipilih di kotak ringkasan biru
+                if pd.notna(total_target) and pd.notna(total_realisasi) and total_target > 0:
+                    _real_d = min(max(float(total_realisasi), 0.0), float(total_target))
+                    _fd = go.Figure(go.Pie(
+                        values=[_real_d, float(total_target) - _real_d], labels=["Realisasi", "Sisa pagu"],
+                        hole=.72, sort=False, direction="clockwise", textinfo="none",
+                        marker=dict(colors=["#0B3A5C", "#E0A92E"], line=dict(color="#FFFFFF", width=2)),
+                        hovertemplate="%{label}: %{percent}<extra></extra>"
+                    ))
+                    _fd.update_layout(
+                        height=250, margin=dict(l=0, r=0, t=6, b=6), showlegend=True,
+                        legend=dict(orientation="h", y=-.02, x=.5, xanchor="center", font=dict(size=12)),
+                        font=dict(family="Inter, Arial", color="#334155"),
+                        annotations=[dict(text=f"<b>{persen_id(capaian)}</b><br><span style='font-size:11px;color:#52677B'>capaian</span>",
+                                          x=.5, y=.54, showarrow=False, font=dict(size=22, color="#082F50"))],
+                        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)"
+                    )
+                    _fd.update_traces(domain=dict(x=[.2, .8], y=[.1, 1]))
+                    st.markdown('<div class="panel-subtitle" style="margin-top:4px;">Capaian realisasi · ' + SCOPE_LABEL[cakupan] + '</div>',
+                                unsafe_allow_html=True)
+                    st.plotly_chart(_fd, use_container_width=True, config={"displayModeBar": False})
             else:
                 st.info("Belum ada data pagu dan realisasi.")
         else:
@@ -2490,9 +2593,15 @@ with tabel_col:
             st.caption(f"Nilai pada tabel dalam Rp {sat_t} ({ {'T': 'triliun', 'M': 'miliar', 'Jt': 'juta'}[sat_t] }). File unduhan memuat angka penuh.")
 
             # Total keseluruhan
-            total_pagu_tabel = tabel_filter["Pagu (Rp)"].sum(min_count=1)
-            total_realisasi_tabel = tabel_filter["Realisasi (Rp)"].sum(min_count=1)
-            total_sisa_tabel = tabel_filter["Sisa Anggaran"].sum(min_count=1)
+            # Baris "Belanja Negara" sudah memuat K/L + TKD; bila ada, hanya baris itu yang dijumlahkan (tanpa hitung ganda)
+            _bn_tabel = (
+                tabel_filter[tabel_filter[kolom_kategori].astype(str).str.strip().str.lower() == "belanja negara"]
+                if kolom_kategori in tabel_filter.columns else tabel_filter.iloc[0:0]
+            )
+            _dasar_total = _bn_tabel if not _bn_tabel.empty else tabel_filter
+            total_pagu_tabel = _dasar_total["Pagu (Rp)"].sum(min_count=1)
+            total_realisasi_tabel = _dasar_total["Realisasi (Rp)"].sum(min_count=1)
+            total_sisa_tabel = _dasar_total["Sisa Anggaran"].sum(min_count=1)
 
             total_capaian_tabel = hitung_persentase(
                 total_realisasi_tabel,
@@ -2502,9 +2611,9 @@ with tabel_col:
             st.markdown(
                 '<div class="total-strip">'
                 f'<div><span>Jumlah data</span><b>{len(tabel_filter)}</b></div>'
-                f'<div><span>Total pagu</span><b>{format_rupiah(total_pagu_tabel)}</b></div>'
-                f'<div><span>Total realisasi</span><b>{format_rupiah(total_realisasi_tabel)}</b></div>'
-                f'<div><span>Sisa dana</span><b>{format_rupiah(total_sisa_tabel)}</b></div>'
+                f'<div><span>Total pagu</span><b>{rupiah_penuh(total_pagu_tabel)}</b></div>'
+                f'<div><span>Total realisasi</span><b>{rupiah_penuh(total_realisasi_tabel)}</b></div>'
+                f'<div><span>Sisa dana</span><b>{rupiah_penuh(total_sisa_tabel)}</b></div>'
                 f'<div><span>Capaian</span><b>{persen_id(total_capaian_tabel)}</b></div>'
                 '</div>',
                 unsafe_allow_html=True

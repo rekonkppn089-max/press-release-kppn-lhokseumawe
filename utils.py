@@ -957,17 +957,6 @@ table.rt th,table.tb th,table.rk th{font-size:12px !important;letter-spacing:.6p
   .kg,.kpi-grid,.pf,.sl{grid-template-columns:1fr !important;gap:10px !important;}
   .kk-v,.pc-v{font-size:22px !important;}
 }
-/* ---------- Penyeragaman akhir dengan Home (judul bagian, jarak, kartu, panel) ---------- */
-.stApp .sj,.stApp .sec-title{position:relative;font-size:17px !important;font-weight:700 !important;letter-spacing:-.25px !important;text-transform:none !important;
-  color:#082F50 !important;border-bottom:0 !important;margin:22px 0 14px !important;padding-bottom:10px !important;line-height:1.3 !important;}
-.stApp .sj::after,.stApp .sec-title::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;border-radius:3px;
-  background:linear-gradient(90deg,#0B3A5C 0%,#1687C9 55%,#E0A92E 100%);}
-.stApp .sj + .sh,.stApp .sec-title + .sec-help{margin-top:-6px !important;}
-.stApp .kk,.stApp .pc,.stApp .rc,.stApp .ic,.stApp .zc,.stApp .sc,.stApp .rt-wrap,.stApp .tb-wrap,
-.stApp .st-key-grafik,.stApp .st-key-peta,.stApp .st-key-filterbar,.stApp .st-key-naskah,
-.stApp .st-key-panel_tabel,.stApp .st-key-panel_grafik,.stApp .st-key-panel_detail{
-  border:1px solid #E1E8EF !important;border-radius:14px !important;box-shadow:0 2px 9px rgba(8,47,80,.055) !important;}
-@media(max-width:768px){.stApp .sj,.stApp .sec-title{font-size:16px !important;margin:18px 0 12px !important;}}
 </style>
 """
 
