@@ -873,6 +873,56 @@ TAJAM_CSS = """
 </style>
 """
 
+PREMIUM_CSS = """
+<style>
+/* ===== Sentuhan premium: bayangan berlapis, garis emas, gerak halus (hanya tampilan; data tidak berubah) ===== */
+.stApp{background:linear-gradient(180deg,#F5F8FC 0%,#EDF2F8 100%) !important;}
+::selection{background:#F1C45A;color:#082F50;}
+/* bilah gulir tipis */
+[data-testid="stMain"]{scrollbar-width:thin;scrollbar-color:#B8C7D6 transparent;}
+[data-testid="stMain"]::-webkit-scrollbar{width:9px;}
+[data-testid="stMain"]::-webkit-scrollbar-thumb{background:#B8C7D6;border-radius:999px;border:2px solid transparent;background-clip:content-box;}
+[data-testid="stSidebar"] [data-testid="stSidebarContent"]{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;}
+/* bar atas: garis emas tipis di bawahnya */
+.stElementContainer:has(.hdr-logo)::before{border-bottom:0 !important;box-shadow:0 1px 0 rgba(224,169,46,.85),0 6px 18px rgba(8,47,80,.07) !important;}
+/* kartu: bayangan berlapis, garis atas bergradasi, naik halus saat disorot */
+.sum-card{position:relative;overflow:hidden;background:linear-gradient(180deg,#FFFFFF 0%,#FBFCFE 100%) !important;
+  box-shadow:0 1px 2px rgba(8,47,80,.05),0 8px 22px rgba(8,47,80,.07) !important;transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s ease;}
+.sum-card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--acc),rgba(224,169,46,.9));}
+.sum-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(8,47,80,.06),0 16px 34px rgba(8,47,80,.13) !important;}
+.st-key-topbar,.st-key-panel_grafik,.st-key-panel_tabel,.st-key-panel_detail{
+  box-shadow:0 1px 2px rgba(8,47,80,.05),0 8px 22px rgba(8,47,80,.06) !important;}
+/* ringkasan pagu: kilau halus dan garis emas di tepi atas */
+.st-key-hero{background-image:radial-gradient(120% 90% at 100% 0%,rgba(59,130,246,.28) 0%,transparent 55%),radial-gradient(80% 70% at 0% 100%,rgba(224,169,46,.10) 0%,transparent 60%),linear-gradient(135deg,#0A1F44 0%,#0E2A5A 55%,#0B2350 100%) !important;
+  border-top:2px solid rgba(224,169,46,.85) !important;box-shadow:0 18px 44px rgba(8,25,60,.30) !important;}
+.hs-box{backdrop-filter:blur(2px);transition:transform .25s ease,background .25s ease;}
+.hs-box:hover{transform:translateY(-2px);background:rgba(255,255,255,.09);}
+.hs-bar>div{background:linear-gradient(90deg,#2F6FE4,#5B9BFF) !important;}
+/* judul bagian: penanda emas */
+.section-title{display:flex;align-items:center;gap:10px;}
+.section-title::before{content:"";flex:none;width:4px;height:20px;border-radius:3px;background:linear-gradient(180deg,#F1C45A,#C98A12);}
+/* tombol */
+.stApp button[kind="secondary"],.stApp div[data-testid="stPopover"] button,.stApp div[data-testid="stDownloadButton"] button{
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background .18s ease;}
+.stApp button[kind="secondary"]:hover,.stApp div[data-testid="stDownloadButton"] button:hover{
+  transform:translateY(-1px);box-shadow:0 6px 16px rgba(8,47,80,.12) !important;border-color:#E0A92E !important;}
+.stApp button[kind="primary"]{background:linear-gradient(180deg,#1687C9,#0F6CA8) !important;border:0 !important;box-shadow:0 4px 14px rgba(22,135,201,.35) !important;}
+/* tab: garis bawah emas */
+[data-testid="stMain"] [data-testid="stTabs"] [aria-selected="true"]{color:#082F50 !important;}
+[data-testid="stMain"] [data-testid="stTabs"] [data-baseweb="tab-highlight"]{background:linear-gradient(90deg,#F1C45A,#E0A92E) !important;height:3px !important;border-radius:3px;}
+/* catatan kaki seperti kartu */
+.foot-p{background:#fff;border:1px solid var(--garis);border-left:4px solid #E0A92E;border-radius:12px;padding:14px 18px;
+  box-shadow:0 1px 2px rgba(8,47,80,.04),0 6px 18px rgba(8,47,80,.05);color:#33485D;font-size:13px;line-height:1.7;}
+/* menu samping: item aktif bercahaya, garis pembatas halus */
+[data-testid="stSidebar"] .nav-aktif{box-shadow:0 4px 16px rgba(22,135,201,.42),inset 0 1px 0 rgba(255,255,255,.18) !important;}
+[data-testid="stSidebar"] a{transition:background .2s ease,transform .2s ease;}
+[data-testid="stSidebar"] a:hover{transform:translateX(2px);}
+[data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.10) !important;}
+@media (prefers-reduced-motion:reduce){.sum-card,.hs-box,[data-testid="stSidebar"] a{transition:none !important;}.sum-card:hover,.hs-box:hover{transform:none !important;}}
+@media (hover:none){.sum-card:hover,.hs-box:hover{transform:none !important;}}
+</style>
+"""
+
 SIDEBAR_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -1443,6 +1493,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     _terang = bool(st.session_state.get("sb_mode_terang", False))
     st.markdown("<style>" + NOTIF_CSS + "</style>", unsafe_allow_html=True)
     st.markdown(TAJAM_CSS, unsafe_allow_html=True)
+    st.markdown(PREMIUM_CSS, unsafe_allow_html=True)
     tampilkan_sambutan()
     _fs = _foto_sidebar(_terang)
     if _fs:
