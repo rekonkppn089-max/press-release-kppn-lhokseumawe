@@ -636,6 +636,91 @@ if getattr(st.plotly_chart, "__name__", "") != "_plotly_chart_responsif":
 
 
 # =====================================================
+# SAMBUTAN PERANGKAT BARU: kartu beranimasi, tampil SEKALI per perangkat/peramban
+# (penanda disimpan di localStorage peramban; tidak ada data yang dikirim atau disimpan di server).
+# =====================================================
+_SAMBUTAN_JS = """
+<script>
+(function(){
+  try{
+    var P = window.parent, D = P.document, KUNCI = "sipanda_sambutan_v1";
+    try{ if (P.localStorage.getItem(KUNCI)) return; }catch(e){ return; }
+    if (D.getElementById("sp-sambut")) return;
+    var css = D.createElement("style"); css.id = "sp-sambut-css";
+    css.textContent = [
+      "#sp-sambut{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;",
+      "background:rgba(6,28,50,.62);backdrop-filter:blur(3px);animation:spFade .35s ease both;font-family:'Plus Jakarta Sans','Inter','Segoe UI',system-ui,sans-serif;}",
+      "#sp-sambut.tutup{animation:spFadeOut .28s ease both;}",
+      "#sp-sambut .sp-kartu{position:relative;width:min(440px,100%);background:#fff;border-radius:20px;overflow:hidden;",
+      "box-shadow:0 24px 70px rgba(4,20,40,.45);animation:spNaik .6s cubic-bezier(.2,.9,.3,1.15) both;}",
+      "#sp-sambut .sp-atas{background:linear-gradient(135deg,#0A1F44 0%,#0E3A6E 60%,#1687C9 100%);padding:26px 24px 22px;text-align:center;color:#fff;position:relative;overflow:hidden;}",
+      "#sp-sambut .sp-atas::before,#sp-sambut .sp-atas::after{content:'';position:absolute;border-radius:50%;border:1.5px solid rgba(224,169,46,.45);animation:spGelombang 3.2s ease-out infinite;}",
+      "#sp-sambut .sp-atas::before{width:150px;height:150px;left:50%;top:44px;margin-left:-75px;}",
+      "#sp-sambut .sp-atas::after{width:150px;height:150px;left:50%;top:44px;margin-left:-75px;animation-delay:1.6s;}",
+      "#sp-sambut .sp-ikon{position:relative;z-index:1;width:64px;height:64px;margin:0 auto 12px;border-radius:18px;background:#fff;color:#0B3A5C;display:flex;align-items:center;justify-content:center;",
+      "box-shadow:0 0 0 3px rgba(224,169,46,.7),0 8px 22px rgba(0,0,0,.3);animation:spPop .7s .25s cubic-bezier(.2,.9,.3,1.4) both;}",
+      "#sp-sambut .sp-judul{position:relative;z-index:1;font-size:21px;font-weight:800;letter-spacing:-.3px;margin:0;animation:spTeks .5s .45s ease both;}",
+      "#sp-sambut .sp-sub{position:relative;z-index:1;font-size:13px;color:#BCD3E8;margin-top:4px;line-height:1.45;animation:spTeks .5s .55s ease both;}",
+      "#sp-sambut .sp-isi{padding:18px 22px 6px;}",
+      "#sp-sambut .sp-tip{display:flex;gap:12px;align-items:flex-start;padding:10px 0;opacity:0;animation:spTeks .5s ease both;}",
+      "#sp-sambut .sp-tip:nth-child(1){animation-delay:.7s}#sp-sambut .sp-tip:nth-child(2){animation-delay:.85s}#sp-sambut .sp-tip:nth-child(3){animation-delay:1s}",
+      "#sp-sambut .sp-no{flex:none;width:28px;height:28px;border-radius:50%;background:#E8F1FA;color:#0B3A5C;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;}",
+      "#sp-sambut .sp-tip b{display:block;color:#0F2A43;font-size:14px;font-weight:700;}",
+      "#sp-sambut .sp-tip span{display:block;color:#3A4F64;font-size:13px;line-height:1.45;font-weight:500;}",
+      "#sp-sambut .sp-bawah{padding:12px 22px 22px;}",
+      "#sp-sambut button{width:100%;border:0;border-radius:12px;padding:12px 16px;font:700 14.5px 'Plus Jakarta Sans','Inter',sans-serif;color:#082F50;cursor:pointer;",
+      "background:linear-gradient(180deg,#F1C45A,#E0A92E);box-shadow:0 4px 14px rgba(224,169,46,.45);transition:transform .15s ease,box-shadow .15s ease;}",
+      "#sp-sambut button:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(224,169,46,.55);}",
+      "#sp-sambut button:focus-visible{outline:2px solid #1687C9;outline-offset:2px;}",
+      "#sp-sambut .sp-x{position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;padding:0;background:rgba(255,255,255,.16);color:#fff;box-shadow:none;border-radius:50%;font-size:18px;line-height:1;}",
+      "@keyframes spFade{from{opacity:0}to{opacity:1}}@keyframes spFadeOut{to{opacity:0}}",
+      "@keyframes spNaik{from{opacity:0;transform:translateY(34px) scale(.94)}to{opacity:1;transform:none}}",
+      "@keyframes spPop{from{opacity:0;transform:scale(.4) rotate(-12deg)}to{opacity:1;transform:none}}",
+      "@keyframes spTeks{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}",
+      "@keyframes spGelombang{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.9);opacity:0}}",
+      "@media (prefers-reduced-motion:reduce){#sp-sambut,#sp-sambut *{animation-duration:.01ms !important;animation-delay:0s !important;animation-iteration-count:1 !important;}#sp-sambut .sp-tip{opacity:1}}"
+    ].join("");
+    D.head.appendChild(css);
+    var el = D.createElement("div"); el.id = "sp-sambut"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-labelledby","sp-judul");
+    el.innerHTML =
+      '<div class="sp-kartu"><button class="sp-x" aria-label="Tutup" type="button">&times;</button>' +
+      '<div class="sp-atas"><div class="sp-ikon"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>' +
+      '<h2 class="sp-judul" id="sp-judul">Selamat datang di SIPANDA</h2>' +
+      '<div class="sp-sub">Sistem Informasi Pemantauan Anggaran dan Data<br>KPPN Lhokseumawe</div></div>' +
+      '<div class="sp-isi">' +
+      '<div class="sp-tip"><div class="sp-no">1</div><div><b>Pilih halaman di menu samping</b><span>Pendapatan, belanja K/L, TKD, UMi &amp; KUR, dan lainnya. Di HP, buka menu lewat ikon di kiri atas.</span></div></div>' +
+      '<div class="sp-tip"><div class="sp-no">2</div><div><b>Atur Tahun, Periode, dan Bulan</b><span>Gunakan filter di bagian atas agar angka sesuai periode yang ingin dilihat.</span></div></div>' +
+      '<div class="sp-tip"><div class="sp-no">3</div><div><b>Unduh atau cetak laporan</b><span>Rincian tabel dapat diunduh sebagai Excel atau PDF dan dicetak.</span></div></div>' +
+      '</div><div class="sp-bawah"><button type="button" class="sp-ok">Mulai Jelajah</button></div></div>';
+    D.body.appendChild(el);
+    function tutup(){
+      try{ P.localStorage.setItem(KUNCI, "1"); }catch(e){}
+      el.classList.add("tutup");
+      setTimeout(function(){ try{ el.remove(); css.remove(); }catch(e){} }, 300);
+      D.removeEventListener("keydown", tombol);
+    }
+    function tombol(e){ if(e.key==="Escape") tutup(); }
+    el.querySelector(".sp-ok").addEventListener("click", tutup);
+    el.querySelector(".sp-x").addEventListener("click", tutup);
+    el.addEventListener("click", function(e){ if(e.target===el) tutup(); });
+    D.addEventListener("keydown", tombol);
+    el.querySelector(".sp-ok").focus();
+  }catch(e){}
+})();
+</script>
+"""
+
+
+def tampilkan_sambutan():
+    """Kartu sambutan beranimasi; hanya muncul pada perangkat/peramban yang belum pernah menutupnya."""
+    try:
+        import streamlit.components.v1 as _komp
+        _komp.html(_SAMBUTAN_JS, height=0)
+    except Exception:
+        pass
+
+
+# =====================================================
 # SIDEBAR SERAGAM (dipakai Home dan semua halaman)
 # Ubah tampilan/menu sidebar CUKUP di sini, semua halaman ikut berubah.
 # =====================================================
@@ -1252,6 +1337,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     _terang = bool(st.session_state.get("sb_mode_terang", False))
     st.markdown("<style>" + NOTIF_CSS + "</style>", unsafe_allow_html=True)
     st.markdown(TAJAM_CSS, unsafe_allow_html=True)
+    tampilkan_sambutan()
     _fs = _foto_sidebar(_terang)
     if _fs:
         st.markdown(_fs, unsafe_allow_html=True)
