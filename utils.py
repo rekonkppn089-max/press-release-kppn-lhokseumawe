@@ -753,6 +753,79 @@ def tampilkan_sambutan():
 
 
 # =====================================================
+# CATATAN KAKI OTOMATIS: tanggal "30 November 2026" yang tertulis manual di halaman
+# diganti tanggal akhir bulan data terbaru pada sheet halaman itu. Bila data tidak terbaca,
+# tulisan semula dibiarkan. Hanya mengubah teks catatan kaki; angka tidak disentuh.
+# =====================================================
+_SHEET_HALAMAN = {
+    "Kinerja Pendapatan APBN": "KINERJA PENDAPATAN APBN",
+    "Realisasi Belanja K/L": "REALISASI BELANJA KL",
+    "Capaian Penyaluran TKD": "CAPAIAN PENYALURAN TKD",
+    "Realisasi Belanja Negara": "REALISASI BELANJA NEGARA",
+}
+_BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+                  "Agustus", "September", "Oktober", "November", "Desember"]
+_LITERAL_TANGGAL = "30 November 2026"
+
+
+def tanggal_akhir_data(nama_sheet):
+    """'30 November 2026' dari bulan dan tahun terbaru di sheet; None bila tidak dapat ditentukan."""
+    try:
+        import calendar
+        df = get_data(nama_sheet)
+        if df is None or df.empty:
+            return None
+        kt = next((c for c in df.columns if str(c).strip().lower() in ("tahun", "year")), None)
+        kb = next((c for c in df.columns if str(c).strip().lower() in ("bulan", "month")), None)
+        if not kt or not kb:
+            return None
+        def nb(v):
+            t = str(v).strip().lower()
+            for i, n in enumerate(_BULAN_PANJANG, 1):
+                if t == n.lower():
+                    return i
+            try:
+                x = int(float(t))
+                return x if 1 <= x <= 12 else None
+            except (ValueError, TypeError):
+                return None
+        pasangan = []
+        for t, b in zip(df[kt], df[kb]):
+            try:
+                th = int(float(str(t).strip()))
+            except (ValueError, TypeError):
+                continue
+            bl = nb(b)
+            if bl:
+                pasangan.append((th, bl))
+        if not pasangan:
+            return None
+        th, bl = max(pasangan)
+        return "%d %s %d" % (calendar.monthrange(th, bl)[1], _BULAN_PANJANG[bl - 1], th)
+    except Exception:
+        return None
+
+
+_markdown_asli = st.markdown
+
+
+def _markdown_catatan_otomatis(body, *args, **kwargs):
+    try:
+        if isinstance(body, str) and 'class="foot-p"' in body and _LITERAL_TANGGAL in body:
+            sheet = _SHEET_HALAMAN.get(st.session_state.get("_halaman_aktif_sipanda"))
+            tgl = tanggal_akhir_data(sheet) if sheet else None
+            if tgl:
+                body = body.replace(_LITERAL_TANGGAL, tgl)
+    except Exception:
+        pass
+    return _markdown_asli(body, *args, **kwargs)
+
+
+if getattr(st.markdown, "__name__", "") != "_markdown_catatan_otomatis":
+    st.markdown = _markdown_catatan_otomatis
+
+
+# =====================================================
 # SIDEBAR SERAGAM (dipakai Home dan semua halaman)
 # Ubah tampilan/menu sidebar CUKUP di sini, semua halaman ikut berubah.
 # =====================================================
@@ -1363,6 +1436,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     """Sidebar seragam. halaman_aktif = 'Home' atau salah satu nama menu di MENU_NAV."""
     periksa_sesi_admin()
     st.session_state["_pesan_data_tampil"] = False
+    st.session_state["_halaman_aktif_sipanda"] = halaman_aktif
     st.markdown(SIDEBAR_CSS, unsafe_allow_html=True)
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
