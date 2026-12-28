@@ -286,10 +286,7 @@ def filter_dataframe(df):
             ]
 
     if bulan != "Semua" and kolom_bulan:
-        hasil = hasil[
-            hasil[kolom_bulan].astype(str).str.strip().str.lower()
-            == bulan.lower()
-        ]
+        hasil = hasil[hasil[kolom_bulan].map(nomor_bulan) == nomor_bulan(bulan)]
     elif bulan == "Semua" and kolom_bulan and DATA_KUMULATIF:
         hasil = bulan_terakhir(hasil, kolom_tahun, kolom_bulan)
 
@@ -441,6 +438,11 @@ def papan_foto_html(judul, sub, tagline=""):
     return banner
 
 
+def _waktu_unduh():
+    """Jam sekarang (WIB) untuk keterangan 'Diunduh'. Dikirim sebagai argumen supaya hasil cache tidak membeku."""
+    return (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H.%M")
+
+
 def _jenis_kolom(nama):
     """'rp' untuk kolom rupiah, 'persen' untuk kolom capaian, selain itu 'teks'."""
     n = str(nama).lower()
@@ -452,7 +454,7 @@ def _jenis_kolom(nama):
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
-def buat_excel(df, subjudul=""):
+def buat_excel(df, subjudul="", diunduh=""):
     """Excel rapi: judul, header navy, angka berformat ribuan, lebar kolom pas, baris selang-seling."""
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -469,7 +471,7 @@ def buat_excel(df, subjudul=""):
 
         ws["A1"] = "Rincian Kinerja APBN"
         ws["A1"].font = Font(name="Calibri", size=16, bold=True, color=navy)
-        ws["A2"] = (subjudul or "KPPN Lhokseumawe") + "  ·  Diunduh " + (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H.%M") + " WIB"
+        ws["A2"] = (subjudul or "KPPN Lhokseumawe") + "  ·  Diunduh " + (diunduh or _waktu_unduh()) + " WIB"
         ws["A2"].font = Font(name="Calibri", size=10.5, color="52677B")
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=n_kol)
         ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=n_kol)
@@ -526,7 +528,7 @@ def buat_excel(df, subjudul=""):
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
-def buat_pdf(df, subjudul=""):
+def buat_pdf(df, subjudul="", diunduh=""):
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
     from reportlab.lib.pagesizes import landscape, A4
@@ -590,7 +592,7 @@ def buat_pdf(df, subjudul=""):
         ("RIGHTPADDING", (0, 0), (-1, -1), 7),
     ]))
 
-    waktu = (datetime.now(timezone.utc) + timedelta(hours=7)).strftime("%d/%m/%Y %H.%M")
+    waktu = diunduh or _waktu_unduh()
 
     def kaki(canvas, doc):
         canvas.saveState()
@@ -1428,6 +1430,15 @@ html{scroll-behavior:smooth;}
 .stApp .st-key-topbar button[kind="secondary"]{min-height:42px !important;}
 .stApp .st-key-topbar .tb-live-wrap{min-height:42px;}
 @media(max-width:768px){.stApp .st-key-aksi_cepat{display:none !important;}}
+/* lencana peringatan kinerja */
+.stApp .st-key-topbar [class*="st-key-anom_"] div[data-testid="stPopover"] button{border-radius:999px !important;min-height:42px;}
+.stApp .st-key-topbar .st-key-anom_ada div[data-testid="stPopover"] button{background:#FFF4E0 !important;border:1px solid #F0C27A !important;}
+.stApp .st-key-topbar .st-key-anom_ada div[data-testid="stPopover"] button p{color:#8A4B00 !important;}
+.stApp .st-key-topbar .st-key-anom_nol div[data-testid="stPopover"] button{background:#E8F6EF !important;border:1px solid #A9DCC3 !important;}
+.stApp .st-key-topbar .st-key-anom_nol div[data-testid="stPopover"] button p{color:#0F5C42 !important;}
+.anom-it{border-left:3px solid var(--w);padding:6px 0 6px 10px;margin:0 0 8px;font-size:13px;line-height:1.45;color:#102A43;}
+.anom-it b{display:block;font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--w);margin-bottom:2px;}
+.anom-it.turun{--w:#B42318;} .anom-it.lambat{--w:#B7791F;} .anom-it.besar{--w:#1D6FB8;}
 /* cetak: hanya isi dasbor, warna tetap, tanpa animasi */
 @media print{
   @page{size:A4 landscape;margin:10mm;}
@@ -1522,7 +1533,7 @@ if (
     st.session_state["filter_tahun"] != "Semua"
     and st.session_state["filter_tahun"] not in tahun_tersedia
 ):
-    st.session_state["filter_tahun"] = "Semua"
+    st.session_state["filter_tahun"] = tahun_tersedia[0]
 
 
 _label_data = label_periode(filter_dataframe(df_belanja_awal))
@@ -1639,17 +1650,17 @@ with st.container(key="topbar"):
     # Satu baris ringkas: filter di kiri; tombol reset, status data, segarkan, dan akun di kanan
     sudah_masuk = bool(st.session_state.get("admin_ok"))
     if sudah_masuk:
-        f_tahun, f_periode, f_bulan, f_reset, f_live, f_segar, f_akun = st.columns(
-            [1.05, 1.05, 1.15, 0.6, 1.5, 0.42, 1.5], gap="small")
+        f_tahun, f_periode, f_bulan, f_reset, f_live, f_segar, f_akun, f_anom = st.columns(
+            [1.05, 1.05, 1.15, 0.6, 1.5, 0.42, 1.5, 1.2], gap="small")
     else:
-        f_tahun, f_periode, f_bulan, f_reset, f_live, f_segar = st.columns(
-            [1.05, 1.05, 1.15, 0.6, 1.5, 0.42], gap="small")
+        f_tahun, f_periode, f_bulan, f_reset, f_live, f_segar, f_anom = st.columns(
+            [1.05, 1.05, 1.15, 0.6, 1.5, 0.42, 1.2], gap="small")
         f_akun = None
 
     with f_tahun:
         pilihan_tahun = st.selectbox(
             "Tahun",
-            ["Semua"] + tahun_tersedia,
+            tahun_tersedia,
             key="filter_tahun",
             format_func=lambda x: str(x),
             label_visibility="collapsed"
@@ -1701,6 +1712,10 @@ with st.container(key="topbar"):
             help=f"Segarkan data dari sumber (terakhir berhasil diambil {_tgl} {_jam} WIB)",
             use_container_width=True
         )
+
+    # Lencana peringatan kinerja: diisi setelah data selesai dihitung (lihat "Deteksi anomali kinerja")
+    with f_anom:
+        _tempat_anomali = st.empty()
 
     # Nama akun yang sedang masuk (tampil hanya setelah login admin)
     if f_akun is not None:
@@ -2200,6 +2215,77 @@ tren_belanja = html_tren(seri_bulanan(df_belanja_awal, _f_belanja), df_belanja)
 tren_tkd = html_tren(seri_bulanan(df_tkd_awal, lambda g: ringkas_target_realisasi(g)[1]), df_tkd)
 tren_kopdes = html_tren(seri_bulanan(df_kopdes_awal, _f_kopdes), df_kopdes)
 
+# =========================================================
+# 9C. DETEKSI ANOMALI KINERJA (hanya membaca data; angka di halaman tidak diubah)
+# =========================================================
+ANOMALI_TURUN = 10.0    # % penurunan nilai kumulatif dibanding bulan sebelumnya yang dianggap tidak wajar
+ANOMALI_LAMBAT = 2.0    # % pertumbuhan dibanding bulan sebelumnya di bawah ini dianggap terlalu lambat
+ANOMALI_BESAR = 25.0    # % kenaikan dibanding bulan sebelumnya yang dianggap perubahan signifikan (mulai bulan ke-4)
+
+
+def cari_anomali(nama, seri, df_tampil, capaian=np.nan, rupiah=True):
+    """Bandingkan bulan aktif dengan bulan sebelumnya pada data kumulatif. Mengembalikan [(jenis, teks), ...]."""
+    try:
+        kb = cari_kolom(df_tampil, ["Bulan", "Month"]) if df_tampil is not None and not df_tampil.empty else None
+        aktif = df_tampil[kb].map(nomor_bulan).max() if kb else np.nan
+        if pd.isna(aktif) and seri:
+            aktif = seri[-1][0]
+        titik = [x for x in seri if x[0] <= aktif]
+        if len(titik) < 2:
+            return []
+        (nb0, v0), (nb1, v1) = titik[-2], titik[-1]
+        if v0 <= 0:
+            return []
+        p = (v1 - v0) / abs(v0) * 100
+        fmt = rupiah_penuh if rupiah else format_angka
+        rincian = f"{fmt(v0)} → {fmt(v1)}"
+        bln = BULAN[nb0 - 1][:3]
+        angka_p = f"{abs(p):.1f}".replace(".", ",") + "%"
+        if p <= -ANOMALI_TURUN:
+            return [("turun", f"{nama}: turun {angka_p} dibanding {bln} ({rincian}). Nilai kumulatif seharusnya tidak turun; periksa data atau koreksi.")]
+        if 0 <= p < ANOMALI_LAMBAT and not (pd.notna(capaian) and capaian >= 98):
+            return [("lambat", f"{nama}: hanya tumbuh {angka_p} dibanding {bln} ({rincian}). Pertumbuhan terlalu lambat.")]
+        if p >= ANOMALI_BESAR and nb1 >= 4:
+            return [("besar", f"{nama}: naik {angka_p} dibanding {bln} ({rincian}). Perubahan signifikan; pastikan sesuai kegiatan.")]
+    except Exception:
+        pass
+    return []
+
+
+_anomali = (
+    cari_anomali("Pendapatan APBN", seri_bulanan(df_pendapatan_awal, _f_pend), df_pendapatan)
+    + cari_anomali("Belanja Negara", seri_bulanan(df_belanja_awal, _f_belanja), df_belanja, bn_capaian)
+    + cari_anomali("Penyaluran TKD", seri_bulanan(df_tkd_awal, lambda g: ringkas_target_realisasi(g)[1]), df_tkd, persen_tkd)
+    + cari_anomali("KOPDES terbentuk", seri_bulanan(df_kopdes_awal, _f_kopdes), df_kopdes, persen_kopdes, rupiah=False)
+)
+_judul_anomali = {"turun": "Penurunan tidak wajar", "lambat": "Pertumbuhan lambat", "besar": "Perubahan signifikan"}
+_n_anomali = len(_anomali)
+
+with _tempat_anomali.container():
+    with st.container(key="anom_ada" if _n_anomali else "anom_nol"):
+        with st.popover(
+            f":material/notifications_active: {_n_anomali} peringatan" if _n_anomali else ":material/check_circle: Normal",
+            use_container_width=True,
+            help="Deteksi anomali kinerja: membandingkan bulan aktif dengan bulan sebelumnya."
+        ):
+            if _n_anomali:
+                for _jenis, _teks in _anomali:
+                    st.markdown(
+                        f'<div class="anom-it {_jenis}"><b>{_judul_anomali[_jenis]}</b>{_esc_html(_teks)}</div>',
+                        unsafe_allow_html=True
+                    )
+            else:
+                st.caption("Tidak ada anomali pada periode yang ditampilkan.")
+            st.caption(
+                f"Batas: turun ≥ {ANOMALI_TURUN:g}% · tumbuh < {ANOMALI_LAMBAT:g}% · naik ≥ {ANOMALI_BESAR:g}% "
+                "(dibanding bulan sebelumnya). Hanya penanda awal; tetap periksa penyebabnya."
+            )
+
+if _n_anomali and not st.session_state.get("_toast_anomali"):
+    st.session_state["_toast_anomali"] = True
+    st.toast(f"{_n_anomali} peringatan kinerja. Klik lencana di bilah filter untuk melihat.", icon="⚠️")
+
+
 st.markdown(
     '<div class="section-title">Ringkasan Utama</div>',
     unsafe_allow_html=True
@@ -2334,7 +2420,7 @@ with grafik_col:
                     margin=dict(l=8, r=8, t=28, b=6),
                     legend=dict(orientation="h", y=1.12, x=0),
                     yaxis=dict(title=f"Rp {satuan}", title_font=dict(size=11), gridcolor="#EDF1F5",
-                               zeroline=False, range=[0, maks_nilai / bagi * 1.18], tickformat=",.0f"),
+                               zeroline=False, range=[0, max(maks_nilai / bagi * 1.18, 1)], tickformat=",.0f"),
                     xaxis=dict(tickfont=dict(size=11), tickangle=0),
                     font=dict(family="Inter, Arial", size=12, color="#334155"),
                     )
@@ -2504,7 +2590,7 @@ with tabel_col:
 
             with unduh1:
                 try:
-                    excel_data = buat_excel(netral_rumus(tabel_display), _sub_topbar)
+                    excel_data = buat_excel(netral_rumus(tabel_display), _sub_topbar, _waktu_unduh())
 
                     st.download_button(
                         "Excel (.xlsx)",
@@ -2521,9 +2607,9 @@ with tabel_col:
                 for _kc in _csv_df.columns:
                     _jk = _jenis_kolom(_kc)
                     if _jk == "rp":
-                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").round(0).astype("Int64")
+                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").replace([np.inf, -np.inf], np.nan).round(0).astype("Int64")
                     elif _jk == "persen":
-                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").round(2)
+                        _csv_df[_kc] = pd.to_numeric(_csv_df[_kc], errors="coerce").replace([np.inf, -np.inf], np.nan).round(2)
                 csv_data = _csv_df.to_csv(
                     index=False,
                     sep=";",
@@ -2543,7 +2629,7 @@ with tabel_col:
             with unduh3:
                 st.caption("Tampilan rapi: pilih Excel atau PDF. CSV berisi data mentah (tanpa warna dan lebar kolom) untuk diolah lagi.")
                 try:
-                    pdf_data = buat_pdf(tabel_display, _sub_topbar)
+                    pdf_data = buat_pdf(tabel_display, _sub_topbar, _waktu_unduh())
 
                     st.download_button(
                         "PDF",
