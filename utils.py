@@ -602,6 +602,40 @@ def tampilkan_header(tinggi_kemenkeu=32, tinggi_intress=26, tinggi_djpb=30,
 
 
 # =====================================================
+# GRAFIK RESPONSIF: satu aturan untuk semua grafik Plotly di semua halaman
+# (label sumbu tidak saling tindih di HP, 
+#  geser jari tidak menahan gulir halaman). Hanya tampilan; data dan angka tidak berubah.
+# =====================================================
+_plotly_chart_asli = st.plotly_chart
+
+
+def _plotly_chart_responsif(figur, *args, **kwargs):
+    try:
+        _ua = ""
+        try:
+            _ua = str(st.context.headers.get("User-Agent", "")).lower()
+        except Exception:
+            pass
+        if any(k in _ua for k in ("mobile", "android", "iphone", "ipad")):
+            # HP/tablet: kosongkan sudut paksa supaya Plotly memiringkan label yang panjang sendiri; laptop tetap seperti semula
+            figur.for_each_xaxis(lambda _x: _x.update(tickangle=None))
+        figur.update_xaxes(automargin=True)
+        figur.update_yaxes(automargin=True)
+        figur.update_layout(
+            autosize=True,
+            dragmode=False,
+            hoverlabel=dict(font=dict(size=12)),
+        )
+    except Exception:
+        pass
+    return _plotly_chart_asli(figur, *args, **kwargs)
+
+
+if getattr(st.plotly_chart, "__name__", "") != "_plotly_chart_responsif":
+    st.plotly_chart = _plotly_chart_responsif
+
+
+# =====================================================
 # SIDEBAR SERAGAM (dipakai Home dan semua halaman)
 # Ubah tampilan/menu sidebar CUKUP di sini, semua halaman ikut berubah.
 # =====================================================
