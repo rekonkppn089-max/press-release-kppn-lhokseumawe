@@ -631,6 +631,24 @@ IKON_NAV = {
     "Anti Korupsi": "gpp_good",
 }
 
+TAJAM_CSS = """
+<style>
+/* ===== Tulisan lebih tajam di seluruh halaman (hanya huruf: tebal, kontras, penghalusan) ===== */
+.stApp{--teks:#0A1F33;--teks2:#3A4F64;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;}
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] li,
+[data-testid="stMain"] label,[data-testid="stMain"] label p{font-weight:500;}
+[data-testid="stMain"] [data-testid="stCaptionContainer"],[data-testid="stMain"] [data-testid="stCaptionContainer"] p,
+[data-testid="stMain"] .panel-subtitle,[data-testid="stMain"] .sum-sub,[data-testid="stMain"] .tb-sub,
+[data-testid="stMain"] .footer{color:#3A4F64 !important;font-weight:500 !important;}
+[data-testid="stMain"] .sum-top,[data-testid="stMain"] .total-strip span,[data-testid="stMain"] .dt-item span{color:#33485D !important;font-weight:700 !important;}
+[data-testid="stMain"] [data-baseweb="select"] *,[data-testid="stMain"] input,[data-testid="stMain"] textarea{font-weight:500;}
+[data-testid="stMain"] [data-testid="stTabs"] button p{font-weight:600 !important;}
+[data-testid="stMain"] table th{font-weight:700 !important;}
+[data-testid="stMain"] table td{font-weight:500;}
+</style>
+"""
+
 SIDEBAR_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
@@ -1037,7 +1055,7 @@ def merek_sidebar_html():
     return ('<div class="sb-merek" style="padding:10px 2px 14px;display:flex;align-items:center;gap:12px;">' + img +
             '<div style="min-width:0;">'
             '<div class="sb-nama" style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.6px;line-height:1.3;">SIPANDA</div>'
-            '<div class="sb-sub" style="font-size:11.5px;font-weight:500;color:#A9C4DA;margin-top:5px;letter-spacing:0;line-height:1.55;">Sistem Informasi Pemantauan<br>Anggaran dan Data</div>'
+            '<div class="sb-sub" style="font-size:11.5px;font-weight:500;color:#A9C4DA;margin-top:16px;letter-spacing:0;line-height:1.55;">Sistem Informasi Pemantauan<br>Anggaran dan Data</div>'
             '</div></div>')
 
 
@@ -1199,6 +1217,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
     _terang = bool(st.session_state.get("sb_mode_terang", False))
     st.markdown("<style>" + NOTIF_CSS + "</style>", unsafe_allow_html=True)
+    st.markdown(TAJAM_CSS, unsafe_allow_html=True)
     _fs = _foto_sidebar(_terang)
     if _fs:
         st.markdown(_fs, unsafe_allow_html=True)
