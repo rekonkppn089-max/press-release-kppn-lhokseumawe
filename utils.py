@@ -615,7 +615,6 @@ MENU_NAV = [
     ("Digitalisasi Pembayaran", "pages/8_Capaian_Digitalisasi_Pembayaran.py"),
     ("Press Release", "pages/9_Press_Release.py"),
     ("Anti Korupsi", "pages/10_Anti_Korupsi.py"),
-    ("Bantuan", "pages/13_Bantuan.py"),
 ]
 
 # Ikon Material per menu (tampil di samping label; bila nama tidak dikenal Streamlit, ikon kosong dan menu tetap berfungsi)
@@ -630,7 +629,6 @@ IKON_NAV = {
     "Digitalisasi Pembayaran": "contactless",
     "Press Release": "campaign",
     "Anti Korupsi": "gpp_good",
-    "Bantuan": "help",
 }
 
 SIDEBAR_CSS = """
