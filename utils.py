@@ -615,6 +615,7 @@ MENU_NAV = [
     ("Digitalisasi Pembayaran", "pages/8_Capaian_Digitalisasi_Pembayaran.py"),
     ("Press Release", "pages/9_Press_Release.py"),
     ("Anti Korupsi", "pages/10_Anti_Korupsi.py"),
+    ("Bantuan", "pages/13_Bantuan.py"),
 ]
 
 # Ikon Material per menu (tampil di samping label; bila nama tidak dikenal Streamlit, ikon kosong dan menu tetap berfungsi)
@@ -629,6 +630,7 @@ IKON_NAV = {
     "Digitalisasi Pembayaran": "contactless",
     "Press Release": "campaign",
     "Anti Korupsi": "gpp_good",
+    "Bantuan": "help",
 }
 
 SIDEBAR_CSS = """
@@ -644,20 +646,27 @@ SIDEBAR_CSS = """
 [data-testid="stSidebar"] hr{border-color:rgba(255,255,255,.14);margin:.9rem 0;}
 
 /* Judul kelompok menu */
-[data-testid="stSidebar"] p strong{font-size:12px !important;font-weight:600 !important;letter-spacing:1.2px !important;
-  text-transform:uppercase;color:#9CBAD3 !important;opacity:1 !important;}
+[data-testid="stSidebar"] p strong{font-size:12px !important;font-weight:700 !important;letter-spacing:1.2px !important;
+  text-transform:uppercase;color:#B8CFE3 !important;opacity:1 !important;}
 
 /* Butir menu: 14,5 px, tinggi sentuh nyaman, teks panjang boleh turun baris (tidak terpotong) */
 [data-testid="stSidebar"] a{border-radius:8px !important;padding:10px 12px !important;margin:2px 0;min-height:42px;
   display:flex;align-items:center;transition:background .15s ease;}
 [data-testid="stSidebar"] a p,[data-testid="stSidebar"] a span:not([data-testid="stIconMaterial"]){
-  font-size:14px !important;font-weight:500 !important;letter-spacing:.1px;line-height:1.35;color:#D4E3F0 !important;
+  font-size:14.5px !important;font-weight:600 !important;letter-spacing:.15px;line-height:1.35;color:#F4F9FD !important;
   white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}
 [data-testid="stSidebar"] a:hover{background:rgba(255,255,255,.09) !important;}
 [data-testid="stSidebar"] a:hover p,[data-testid="stSidebar"] a:hover span:not([data-testid="stIconMaterial"]){color:#FFFFFF !important;}
 [data-testid="stSidebar"] a:focus-visible,[data-testid="stSidebar"] button:focus-visible{outline:2px solid #8CC8F2 !important;outline-offset:2px;}
 
 /* Butir menu aktif */
+[data-testid="stSidebar"] .stMarkdownBadge{font-weight:800 !important;font-size:11px !important;padding:1px 7px !important;border-radius:999px !important;color:#fff !important;}
+[data-testid="stSidebar"] .stMarkdownBadge[style*="255, 241, 242"]{background:#DC2626 !important;}
+[data-testid="stSidebar"] .stMarkdownBadge[style*="255, 246, 237"]{background:#D97706 !important;}
+.nav-lcn{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;color:#fff;}
+.nav-lcn.k{background:#DC2626;}
+.nav-lcn.w{background:#D97706;margin-left:4px;}
+.nav-lcn.k+.nav-lcn.w{margin-left:4px;}
 .nav-aktif{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);border-radius:8px;min-height:42px;
   padding:10px 12px;margin:2px 0 12px;color:#FFFFFF;font-size:14px;font-weight:600;letter-spacing:.1px;line-height:1.35;
   box-shadow:inset 3px 0 0 #5AB0E8;}
@@ -786,6 +795,8 @@ SIDEBAR_PREMIUM_CSS = """
   background:linear-gradient(135deg,#E0A92E,#B8821A) !important;color:#082F50 !important;font-weight:700 !important;}
 .stApp section[data-testid="stSidebar"] button{border-radius:12px !important;}
 
+.sb-dataper{display:flex;align-items:center;gap:8px;margin:-4px 2px 12px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.1px;color:#A9C8E0;}
+.sb-dataper::before{content:"";width:7px;height:7px;border-radius:50%;background:#34D399;flex:none;}
 @media (max-width:900px){
   .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a{min-height:44px !important;padding:8px 12px !important;}
   .stApp section[data-testid="stSidebar"] .nav-aktif{min-height:44px !important;padding:8px 12px !important;}
@@ -798,6 +809,40 @@ SIDEBAR_PREMIUM_CSS = """
 </style>
 
 """
+
+
+def jumlah_peringatan():
+    """(kritis, waspada) dari Pusat Keputusan untuk lencana menu. None bila belum bisa dihitung.
+    Dihitung ulang paling cepat tiap 2 menit per sesi; kegagalan tidak boleh mengganggu menu."""
+    try:
+        sekarang = time.time()
+        c = st.session_state.get("_lencana_pk")
+        if c and sekarang - c[0] < 120:
+            return c[1]
+        from keputusan import hitung
+        h = hitung(get_data_senyap("REALISASI BELANJA NEGARA"), get_data_senyap("KINERJA PENDAPATAN APBN"))
+        hasil = (h["n"][0], h["n"][1]) if h.get("ok") else None
+        st.session_state["_lencana_pk"] = (sekarang, hasil)
+        return hasil
+    except Exception:
+        return None
+
+
+def _lencana_md(label):
+    """Label menu Pusat Keputusan + lencana jumlah peringatan (markdown badge Streamlit)."""
+    n = jumlah_peringatan() if label == "Pusat Keputusan" else None
+    if not n:
+        return label
+    sisip = f" :red-badge[{n[0] + n[1]}]" if n[0] else f" :orange-badge[{n[1]}]"
+    return label + sisip
+
+
+def _lencana_html(label):
+    n = jumlah_peringatan() if label == "Pusat Keputusan" else None
+    if not n:
+        return ""
+    h = '<span class="nav-lcn %s" title="%d kritis, %d waspada">%d</span>' % ("k" if n[0] else "w", n[0], n[1], n[0] + n[1])
+    return h
 
 
 def _tautan_halaman(path, label, ikon=None):
@@ -957,6 +1002,17 @@ table.rt th,table.tb th,table.rk th{font-size:12px !important;letter-spacing:.6p
   .kg,.kpi-grid,.pf,.sl{grid-template-columns:1fr !important;gap:10px !important;}
   .kk-v,.pc-v{font-size:22px !important;}
 }
+/* ---------- Penyeragaman akhir dengan Home (judul bagian, jarak, kartu, panel) ---------- */
+.stApp .sj,.stApp .sec-title{position:relative;font-size:17px !important;font-weight:700 !important;letter-spacing:-.25px !important;text-transform:none !important;
+  color:#082F50 !important;border-bottom:0 !important;margin:22px 0 14px !important;padding-bottom:10px !important;line-height:1.3 !important;}
+.stApp .sj::after,.stApp .sec-title::after{content:"";position:absolute;left:0;bottom:-1px;width:56px;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,#0B3A5C 0%,#1687C9 55%,#E0A92E 100%);}
+.stApp .sj + .sh,.stApp .sec-title + .sec-help{margin-top:-6px !important;}
+.stApp .kk,.stApp .pc,.stApp .rc,.stApp .ic,.stApp .zc,.stApp .sc,.stApp .rt-wrap,.stApp .tb-wrap,
+.stApp .st-key-grafik,.stApp .st-key-peta,.stApp .st-key-filterbar,.stApp .st-key-naskah,
+.stApp .st-key-panel_tabel,.stApp .st-key-panel_grafik,.stApp .st-key-panel_detail{
+  border:1px solid #E1E8EF !important;border-radius:14px !important;box-shadow:0 2px 9px rgba(8,47,80,.055) !important;}
+@media(max-width:768px){.stApp .sj,.stApp .sec-title{font-size:16px !important;margin:18px 0 12px !important;}}
 </style>
 """
 
@@ -1028,9 +1084,53 @@ SIDEBAR_TERANG_CSS = """
 .stApp section[data-testid="stSidebar"] .ak-no{color:#222222 !important;}
 .stApp section[data-testid="stSidebar"] .ak-ok{color:#0F7B4A !important;}
 .stApp section[data-testid="stSidebar"] hr{background:linear-gradient(90deg,transparent,rgba(197,138,18,.6),transparent) !important;}
+.stApp section[data-testid="stSidebar"] .sb-dataper{color:#52677B !important;}
 .stApp section[data-testid="stSidebar"] [data-testid="stCheckbox"] label p,.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#000000 !important;}
 </style>
 """
+
+SIDEBAR_TEGAS_CSS = """
+<style>
+/* Menu samping mode gelap: teks lebih tegas di atas foto */
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a p,
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a span:not([data-testid="stIconMaterial"]){
+  color:#F4F9FE !important;font-weight:600 !important;font-size:14.5px !important;text-shadow:0 1px 2px rgba(3,18,33,.55);}
+.stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a [data-testid="stIconMaterial"]{
+  background:rgba(255,255,255,.14) !important;color:#CFE8FA !important;}
+.stApp section[data-testid="stSidebar"] .nav-teks{font-weight:700 !important;text-shadow:0 1px 2px rgba(3,18,33,.35);}
+.stApp section[data-testid="stSidebar"] p strong{color:#F0CD78 !important;text-shadow:0 1px 2px rgba(3,18,33,.5);}
+.stApp section[data-testid="stSidebar"] [data-testid="stToggle"] label p{color:#F4F9FE !important;font-weight:600 !important;}
+.stApp section[data-testid="stSidebar"] .sb-dataper{color:#CFE3F3;}
+</style>
+"""
+
+_BLN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
+
+
+@st.cache_data(show_spinner=False, ttl=120)
+def _waktu_data_terbaru():
+    """Waktu data terbaru yang berhasil dibaca (datetime WIB) atau None. Dipakai keterangan 'Data per' di menu samping."""
+    try:
+        waktu = []
+        if supabase_aktif():
+            waktu = [r["diubah"] for r in _sb_daftar().values() if r.get("diubah")]
+        if not waktu:
+            for n in ("REALISASI BELANJA NEGARA", "KINERJA PENDAPATAN APBN", "CAPAIAN PENYALURAN TKD", "KOPDES", "MBG"):
+                w = info_fetch(n).get("waktu")
+                if w:
+                    waktu.append(w)
+        return max(waktu) if waktu else None
+    except Exception:
+        return None
+
+
+def _data_per_html():
+    w = _waktu_data_terbaru()
+    if not w:
+        return ""
+    return ('<div class="sb-dataper">Data per %d %s %d &middot; %s WIB</div>'
+            % (w.day, _BLN_PENDEK[w.month - 1], w.year, w.strftime("%H.%M")))
+
 
 @st.cache_data(show_spinner=False)
 def _css_foto_sidebar(path_str, waktu_ubah, terang=False):
@@ -1052,7 +1152,7 @@ def _css_foto_sidebar(path_str, waktu_ubah, terang=False):
     if terang:
         lapis = "linear-gradient(180deg,rgba(255,255,255,.80) 0%,rgba(243,248,253,.88) 45%,rgba(232,241,250,.95) 100%)"
     else:
-        lapis = "linear-gradient(180deg,rgba(11,64,112,.78) 0%,rgba(8,47,80,.86) 45%,rgba(5,30,54,.94) 100%)"
+        lapis = "linear-gradient(180deg,rgba(11,64,112,.90) 0%,rgba(8,47,80,.93) 45%,rgba(5,30,54,.97) 100%)"
     return ("<style>.stApp section[data-testid=\"stSidebar\"]{background:" + lapis + ","
             "url(" + uri + ") center top/cover no-repeat !important;}</style>")
 
@@ -1068,21 +1168,6 @@ def _foto_sidebar(terang=False):
         except OSError:
             continue
     return ""
-
-
-def _css_font_lokal():
-    """@font-face untuk font yang disimpan di folder static/ (dimuat dari server sendiri, bukan Google Fonts).
-    Hanya font yang filenya ada yang dideklarasikan; bila tidak ada, tampilan memakai cadangan seperti sebelumnya."""
-    akar = Path(__file__).resolve().parent / "static"
-    teks = ""
-    for fam, fl in (("Inter", "inter.woff2"), ("Plus Jakarta Sans", "jakarta.woff2"), ("JetBrains Mono", "jetbrains.woff2")):
-        try:
-            if (akar / fl).is_file():
-                teks += ("@font-face{font-family:'%s';src:url('/app/static/%s') format('woff2');"
-                         "font-weight:100 900;font-style:normal;font-display:swap;}\n" % (fam, fl))
-        except OSError:
-            pass
-    return teks
 
 
 NOTIF_CSS = """
@@ -1115,19 +1200,24 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
     st.markdown(TEMA_CSS, unsafe_allow_html=True)
     st.markdown(SIDEBAR_PREMIUM_CSS, unsafe_allow_html=True)
     _terang = bool(st.session_state.get("sb_mode_terang", False))
-    st.markdown("<style>" + _css_font_lokal() + NOTIF_CSS + "</style>", unsafe_allow_html=True)
+    st.markdown("<style>" + NOTIF_CSS + "</style>", unsafe_allow_html=True)
     _fs = _foto_sidebar(_terang)
     if _fs:
         st.markdown(_fs, unsafe_allow_html=True)
     if _terang:
         st.markdown(SIDEBAR_TERANG_CSS, unsafe_allow_html=True)
+    else:
+        st.markdown(SIDEBAR_TEGAS_CSS, unsafe_allow_html=True)
     def kotak_aktif_html(label):
         ik = IKON_NAV.get(label)
         ikon_html = ('<span class="nav-ikon">%s</span>' % ik) if ik else ""
-        return '<div class="nav-aktif">%s<span class="nav-teks">%s</span></div>' % (ikon_html, _esc_html(label))
+        return '<div class="nav-aktif">%s<span class="nav-teks">%s</span>%s</div>' % (ikon_html, _esc_html(label), _lencana_html(label))
     with st.sidebar:
         st.markdown(merek_sidebar_html(), unsafe_allow_html=True)
         st.markdown('<div class="sb-garis-emas"></div>', unsafe_allow_html=True)
+        _dp = _data_per_html()
+        if _dp:
+            st.markdown(_dp, unsafe_allow_html=True)
         st.markdown("**NAVIGASI DASHBOARD**")
 
         if halaman_aktif == "Home":
@@ -1138,7 +1228,7 @@ def tampilkan_sidebar(halaman_aktif="Home", admin_nama="Administrator", admin_pe
             if label == halaman_aktif:
                 st.markdown(kotak_aktif_html(label), unsafe_allow_html=True)
             else:
-                _tautan_halaman(page, label, IKON_NAV.get(label))
+                _tautan_halaman(page, _lencana_md(label), IKON_NAV.get(label))
 
         st.divider()
 
