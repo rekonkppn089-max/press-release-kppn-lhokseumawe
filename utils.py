@@ -793,7 +793,7 @@ SIDEBAR_PREMIUM_CSS = """
   background:linear-gradient(135deg,#E0A92E,#B8821A) !important;color:#082F50 !important;font-weight:700 !important;}
 .stApp section[data-testid="stSidebar"] button{border-radius:12px !important;}
 
-.sb-dataper{display:flex;align-items:center;gap:8px;margin:-4px 2px 12px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:11px;letter-spacing:.1px;color:#A9C8E0;}
+.sb-dataper{display:flex;align-items:center;gap:9px;margin:6px 2px 18px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:11.5px;letter-spacing:.1px;line-height:1.5;color:#A9C8E0;}
 .sb-dataper::before{content:"";width:7px;height:7px;border-radius:50%;background:#34D399;flex:none;}
 @media (max-width:900px){
   .stApp section[data-testid="stSidebar"] [data-testid="stPageLink"] a{min-height:44px !important;padding:8px 12px !important;}
@@ -1034,10 +1034,10 @@ def merek_sidebar_html():
            'align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25);">'
            '<img src="data:image/png;base64,%s" alt="SIPANDA" style="width:34px;height:34px;object-fit:contain;display:block;"></div>' % lg
            if lg else "")
-    return ('<div class="sb-merek" style="padding:8px 2px 10px;display:flex;align-items:center;gap:12px;">' + img +
+    return ('<div class="sb-merek" style="padding:10px 2px 14px;display:flex;align-items:center;gap:12px;">' + img +
             '<div style="min-width:0;">'
-            '<div class="sb-nama" style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.5px;line-height:1.25;">SIPANDA</div>'
-            '<div class="sb-sub" style="font-size:11.5px;font-weight:500;color:#A9C4DA;margin-top:3px;letter-spacing:0;line-height:1.35;">Sistem Informasi Pemantauan<br>Anggaran dan Data</div>'
+            '<div class="sb-nama" style="font-size:18px;font-weight:700;color:#FFFFFF;letter-spacing:.6px;line-height:1.3;">SIPANDA</div>'
+            '<div class="sb-sub" style="font-size:11.5px;font-weight:500;color:#A9C4DA;margin-top:5px;letter-spacing:0;line-height:1.55;">Sistem Informasi Pemantauan<br>Anggaran dan Data</div>'
             '</div></div>')
 
 
